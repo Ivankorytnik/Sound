@@ -1,0 +1,76 @@
+export function windowSpec(profile) {
+  const rate=16000;
+  const size=Math.max(rate*8,Math.floor(Math.min(29,profile.chunk)*rate));
+  const overlap=Math.max(0,Math.floor(Math.min(profile.overlap,profile.chunk/4)*rate));
+  if(!Number.isSafeInteger(size)||!Number.isSafeInteger(overlap)||overlap>=size) throw new Error("Invalid profile");
+  return {size,overlap,step:Math.max(rate,size-overlap)};
+}
+
+export function nextWindow(session) {
+  const {size,step}=windowSpec(session.profile);
+  const start=session.nextStart, limit=session.capturedSamples;
+  if(limit>=start+size) return {start,end:start+size,nextStart:start+step};
+  if(session.captureEnded && limit>session.coveredEnd && limit>start) return {start,end:limit,nextStart:start+step};
+  return null;
+}
+
+export function normalizedWords(text) {
+  return String(text||"").trim().split(/\s+/u).filter(Boolean);
+}
+
+export function wordKey(word) {
+  return word.toLocaleLowerCase("ru").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"");
+}
+
+export function mergeWindow(previous, current) {
+  const words=normalizedWords(current.text);
+  const overlap=previous?Math.max(0,previous.end-current.start):0;
+  let trim=0;
+  if(overlap>0&&previous?.text&&words.length) {
+    const left=normalizedWords(previous.text);
+    const rate=16000;
+    let bound=Math.min(left.length,words.length,Math.ceil(overlap/rate*5),22);
+    // When detailed timing is present, only remove whole words in segments
+    // whose timestamps fit in the actual shared audio interval.
+    if(current.precision==="segment"&&previous.precision==="segment") {
+      const prefix=(current.chunks||[]).filter(s=>s.timestamp[1]<=previous.end/rate+0.001);
+      const suffix=(previous.chunks||[]).filter(s=>s.timestamp[0]>=current.start/rate-0.001);
+      bound=Math.min(bound,normalizedWords(prefix.map(s=>s.text).join(" ")).length,normalizedWords(suffix.map(s=>s.text).join(" ")).length);
+    }
+    for(let n=bound;n>=3;n--) {
+      if(left.slice(-n).every((w,i)=>wordKey(w)&&wordKey(w)===wordKey(words[i]))) {trim=n;break;}
+    }
+  }
+  const text=words.slice(trim).join(" ");
+  let remaining=trim;
+  const chunks=[];
+  for(const segment of current.chunks||[]) {
+    const raw=normalizedWords(segment.text);
+    const cut=Math.min(raw.length,remaining);
+    remaining-=cut;
+    const value=raw.slice(cut).join(" ");
+    if(!value) continue;
+    const start=Math.max(current.start/16000,Math.min(current.end/16000,Number(segment.timestamp?.[0])||0));
+    const end=Math.max(start,Math.min(current.end/16000,Number(segment.timestamp?.[1])||current.end/16000));
+    chunks.push({...segment,text:value,timestamp:[start,end]});
+  }
+  const aligned=normalizedWords(chunks.map(s=>s.text).join(" ")).map(wordKey).join(" ")===normalizedWords(text).map(wordKey).join(" ");
+  const finalChunks=aligned?chunks:text?[{text,timestamp:[current.start/16000,current.end/16000]}]:[];
+  return {...current,rawText:current.text,text,chunks:finalChunks,trimmedWords:trim,precision:aligned?current.precision:"window"};
+}
+
+export function wavHeader(samples) {
+  if(!Number.isSafeInteger(samples)||samples<0||samples*2+36>0xffffffff) throw new Error("Invalid WAV length");
+  const buffer=new ArrayBuffer(44),v=new DataView(buffer);
+  const str=(i,s)=>{for(let j=0;j<s.length;j++)v.setUint8(i+j,s.charCodeAt(j));};
+  str(0,"RIFF");v.setUint32(4,36+samples*2,true);str(8,"WAVE");str(12,"fmt ");
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  str(36,"data");v.setUint32(40,samples*2,true);return buffer;
+}
+
+export function pcm16(samples) {
+  const buffer=new ArrayBuffer(samples.length*2),view=new DataView(buffer);
+  for(let i=0;i<samples.length;i++){const x=Math.max(-1,Math.min(1,samples[i]));view.setInt16(i*2,Math.round(x*(x<0?32768:32767)),true);}
+  return buffer;
+}
