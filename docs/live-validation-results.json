@@ -1,0 +1,193 @@
+{
+  "date": "2026-12-02",
+  "baselineCommit": "2902dc850469296499fba16ee4c03e8ab90c5b79",
+  "quality": {
+    "status": "MEASURED",
+    "config": {
+      "modelId": "onnx-community/whisper-tiny",
+      "preferredDevice": "wasm",
+      "language": "english",
+      "quality": "accurate",
+      "chunkSeconds": 27,
+      "overlapSeconds": 4,
+      "useVad": true,
+      "vadThreshold": 0.0035,
+      "detailedTimestamps": true,
+      "cleanup": "standard"
+    },
+    "duration": 35.94,
+    "baseline": {
+      "seconds": 15.63219999998808,
+      "wer": 0,
+      "rtf": 0.4349526989423506
+    },
+    "live": {
+      "seconds": 18.55089999997616,
+      "wer": 0,
+      "rtf": 0.5161630495263261,
+      "windows": 2
+    },
+    "limitations": "Synthetic English only; one warm-cache run each, including model initialization. Live windows submitted immediately, not paced like a meeting. Not conference load or a statistically robust speed claim."
+  },
+  "capture": {
+    "duration": 44.925,
+    "firstTextSeconds": 39.607,
+    "stoppedSeconds": 46.196,
+    "completedSeconds": 54.8,
+    "wer": 0,
+    "referenceWords": 100,
+    "recognizedWords": 100,
+    "errors": [],
+    "model": "whisper-tiny",
+    "backend": "wasm",
+    "profile": "accurate",
+    "limitations": "One synthetic English speaker; real audio capture path and real Whisper; not an actual conference."
+  },
+  "load": {
+    "audioSeconds": 10800,
+    "wallSeconds": 19.1795,
+    "pcmBytes": 691200000,
+    "coveredSamples": 172800000,
+    "windows": 432,
+    "heap": [
+      {
+        "seconds": 0,
+        "bytes": 3341170
+      },
+      {
+        "seconds": 900,
+        "bytes": 7777762
+      },
+      {
+        "seconds": 1800,
+        "bytes": 10730302
+      },
+      {
+        "seconds": 2700,
+        "bytes": 5207666
+      },
+      {
+        "seconds": 3600,
+        "bytes": 4949606
+      },
+      {
+        "seconds": 4500,
+        "bytes": 6932806
+      },
+      {
+        "seconds": 5400,
+        "bytes": 9788422
+      },
+      {
+        "seconds": 6300,
+        "bytes": 9789410
+      },
+      {
+        "seconds": 7200,
+        "bytes": 9788550
+      },
+      {
+        "seconds": 8100,
+        "bytes": 9788614
+      },
+      {
+        "seconds": 9000,
+        "bytes": 9595534
+      },
+      {
+        "seconds": 9900,
+        "bytes": 9788986
+      }
+    ],
+    "storageBytes": 3440640,
+    "limitations": "Accelerated synthetic storage/queue test; no Whisper, actual 3-hour wall time, original codec, or video conference load."
+  },
+  "browser": {
+    "checks": [
+      "parallel default",
+      "text arrives before stop with real capture",
+      "summary blocked for preliminary text",
+      "ASR pause does not stop capture/checkpoints",
+      "pause/resume + stop preserves original audio",
+      "queue drains; summary available only after completion",
+      "local summary regression",
+      "PCM and original archive checkpoints committed",
+      "reload restores persisted transcript and audio",
+      "manual edits survive reload with subsequent machine text",
+      "continued capture after reload retains session, old results and separate original audio parts",
+      "390px layout has no horizontal overflow",
+      "rollback query selects original mode",
+      "existing file upload regression",
+      "no page errors or external requests in mocked integration"
+    ],
+    "errors": [],
+    "network": []
+  },
+  "resilience": {
+    "checks": [
+      "four failed attempts; same model/backend; capture continues",
+      "resume drains exactly three windows; one warm model reused",
+      "concurrent writer blocked by Web Lock",
+      "worker crash/reopen preserves original bytes and committed results",
+      "crash with unfinished tail reprocesses only missing window",
+      "corrupted PCM rejected by SHA-256 during recovery",
+      "optional full second pass retains draft, commits final tail, runs only once",
+      "storage sequence failure does not advance saved checkpoint"
+    ],
+    "asr": "mocked"
+  },
+  "export": {
+    "format": "XLSX real SheetJS ZIP roundtrip",
+    "sheets": [
+      "Текст",
+      "Сегменты"
+    ],
+    "segmentRows": 1,
+    "bytes": 18206,
+    "status": "PASS",
+    "asr": "mocked"
+  },
+  "unitTests": {
+    "passed": 11,
+    "command": "npm test"
+  },
+  "regressionPrograms": {
+    "passed": [
+      "smoke_test.py",
+      "compact_smoke_test.py",
+      "meeting_folders_test.py",
+      "video_smoke_test.py",
+      "live_translate_browser_test.py",
+      "live_translate_resilience_test.py",
+      "video_recorder_test.py",
+      "video_e2e_test.py",
+      "video_url_test.py",
+      "video_source_test.cjs",
+      "live_translate_test.cjs"
+    ],
+    "note": "Manually observed successful local exits; not a claim about a remote CI run."
+  },
+  "officialAcceptance": {
+    "ids": [
+      "LT-01",
+      "LT-02",
+      "LT-03",
+      "LT-04",
+      "LT-05",
+      "LT-06",
+      "LT-07",
+      "LT-08",
+      "LT-09",
+      "LT-10",
+      "LT-11",
+      "LT-12",
+      "LT-13",
+      "LT-14",
+      "LT-15",
+      "LT-16",
+      "LT-17",
+      "LT-18"
+    ],
+    "status": "UNAVAILABLE: numbered checklist text missing from the retrieved original specification"
+  }
+}

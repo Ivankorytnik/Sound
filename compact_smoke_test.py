@@ -4,13 +4,14 @@ import http.server, functools, threading
 ROOT = Path(__file__).resolve().parent
 (ROOT / 'screenshots').mkdir(exist_ok=True)
 class Quiet(http.server.SimpleHTTPRequestHandler):
+ extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript'}
  def log_message(self,*args): pass
 server=http.server.ThreadingHTTPServer(('127.0.0.1',8766),functools.partial(Quiet,directory=str(ROOT)))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as p:
  b=p.chromium.launch(args=['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
  page=b.new_page(permissions=['microphone'],accept_downloads=True);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
- page.goto('http://127.0.0.1:8766');page.wait_for_selector('#chooseSaveFolderBtn',state='attached')
+ page.goto('http://127.0.0.1:8766/?live=0');page.wait_for_selector('#chooseSaveFolderBtn',state='attached')
  print('version',page.locator('#appVersion').inner_text())
  for w,h in [(360,844),(390,844),(768,1024),(1024,768),(1366,768),(1920,1080)]:
   page.set_viewport_size({'width':w,'height':h});page.wait_for_timeout(60)

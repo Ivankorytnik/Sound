@@ -36,6 +36,14 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Install FFmpeg for integration fixture
         run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - name: Live transcription unit and browser tests
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          npm test
+          npm run test:browser
+          npm run test:resilience
+          npm run test:load
       - name: Browser smoke test
         run: |
           node video_source_test.cjs

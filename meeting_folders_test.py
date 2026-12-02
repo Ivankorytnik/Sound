@@ -4,6 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parent
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript'}
     def log_message(self,*args): pass
 server=http.server.ThreadingHTTPServer(('127.0.0.1',8777),functools.partial(Quiet,directory=str(ROOT)))
 threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -63,6 +64,16 @@ with sync_playwright() as p:
         page.fill('#transcript','Бюджет изменён вручную')
         page.click('#downloadBtn')
         page.wait_for_function("[...meetingRoot.dirs.values()][0].files.size===3")
+        assert page.evaluate('meetingRoot.dirs.size')==1
+        page.evaluate("""async()=>{
+          await SpeechLabFiles.save(new Blob(['part1']), 'part1.webm', {suffix:'_audio_part_1'});
+          await SpeechLabFiles.save(new Blob(['part2']), 'part2.webm', {suffix:'_audio_part_2'});
+          await SpeechLabFiles.save(new Blob(['{}']), 'session.json', {suffix:'_session'});
+        }""")
+        names=page.evaluate('[...[...meetingRoot.dirs.values()][0].files.keys()]')
+        assert any('_audio_part_1.webm' in n for n in names)
+        assert any('_audio_part_2.webm' in n for n in names)
+        assert any('_session.json' in n for n in names)
         assert page.evaluate('meetingRoot.dirs.size')==1
         assert not errors,errors
         page.close()
