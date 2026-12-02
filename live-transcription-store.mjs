@@ -2,6 +2,7 @@ import {nextWindow,wavHeader,pcm16} from "./live-transcription-core.mjs";
 const DB_NAME="speechlab-live-v2";
 function request(r){return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 function done(tx){return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error||new Error("IndexedDB transaction aborted"));});}
+async function checksum(samples){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',samples))).map(v=>v.toString(16).padStart(2,'0')).join('');}
 export async function openStore(){
   const req=indexedDB.open(DB_NAME,1);
   req.onupgradeneeded=()=>{
@@ -30,28 +31,31 @@ export async function updateSession(db,id,change){
   try{
     const old=await request(s.get(id));
     if(!old)throw new Error("Session not found");
-    const updated={...old,...change,updatedAt:Date.now()};
+    const updated={...old,...(typeof change==='function'?change(old):change),updatedAt:Date.now()};
     s.put(updated);await end;return updated;
   }catch(e){try{tx.abort();}catch{}await end.catch(()=>{});throw e;}
 }
 export async function appendBlock(db,id,start,samples){
   if(!(samples instanceof Float32Array)||!samples.length||samples.length>16000||
      samples.some(x=>!Number.isFinite(x))) throw new Error("Invalid PCM block");
+  const hash=await checksum(samples);
   const tx=db.transaction(["sessions","blocks"],"readwrite"),end=done(tx);
   try{
     const ss=tx.objectStore("sessions"),old=await request(ss.get(id));
     if(!old||old.captureEnded||old.capturedSamples!==start)throw new Error("PCM checkpoint gap");
-    if(start+samples.length>16000*90*60)throw new Error("90-minute recording limit");
-    tx.objectStore("blocks").add({id,start,samples});
+    tx.objectStore("blocks").add({id,start,samples,hash});
     const updated={...old,capturedSamples:start+samples.length,updatedAt:Date.now()};
     ss.put(updated);await end;return updated;
   }catch(e){try{tx.abort();}catch{}await end.catch(()=>{});throw e;}
 }
 export async function readWindow(db,id,start,end){
-  const blocks=await request(db.transaction("blocks").objectStore("blocks").getAll(range(id,Math.floor(start/16000)*16000,end)));
+  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<=start||end-start>16000*30)throw new Error("Invalid PCM window");
+  // A pause/resume can create a short block at any sample offset.
+  const blocks=await request(db.transaction("blocks").objectStore("blocks").getAll(range(id,Math.max(0,start-16000),end)));
   const out=new Float32Array(end-start);
   let cursor=start;
   for(const b of blocks){
+    if(b.hash && b.hash!==await checksum(b.samples))throw new Error('PCM checksum mismatch');
     const from=Math.max(start,b.start),to=Math.min(end,b.start+b.samples.length);
     if(to<=from)continue;
     if(from!==cursor)throw new Error("PCM block missing");
@@ -68,7 +72,7 @@ export async function commitResult(db,id,window,result){
   const tx=db.transaction(["sessions","results"],"readwrite"),end=done(tx);
   try{
     const ss=tx.objectStore("sessions"),old=await request(ss.get(id)),expected=old&&nextWindow(old);
-    if(!expected||expected.start!==window.start||expected.end!==window.end)throw new Error("Result checkpoint mismatch");
+    if(!expected||expected.start!==window.start||expected.end!==window.end||expected.nextStart!==window.nextStart)throw new Error("Result checkpoint mismatch");
     tx.objectStore("results").add({...result,id,start:window.start,end:window.end});
     const updated={...old,nextStart:window.nextStart,coveredEnd:window.end,updatedAt:Date.now()};
     ss.put(updated);await end;return updated;
@@ -80,20 +84,23 @@ export async function deleteSession(db,id){
   for(const name of ["blocks","results"])tx.objectStore(name).delete(range(id));
   await end;
 }
+export async function beginVerification(db,id){
+  const tx=db.transaction(['sessions','results'],'readwrite'),end=done(tx);
+  try{
+    const ss=tx.objectStore('sessions'),results=tx.objectStore('results');
+    const s=await request(ss.get(id));
+    if(!s?.captureEnded||s.coveredEnd!==s.capturedSamples||s.verifying)throw new Error('Verification checkpoint mismatch');
+    const draftResults=await request(results.getAll(range(id)));
+    results.delete(range(id));
+    ss.put({...s,draftResults,verifying:true,complete:false,nextStart:0,coveredEnd:0,job:null});await end;
+  }catch(e){try{tx.abort();}catch{}await end.catch(()=>{});throw e;}
+}
 export async function exportWav(db,id){
   const s=await getSession(db,id);
   if(!s||!s.capturedSamples)throw new Error("No saved audio");
   const parts=[wavHeader(s.capturedSamples)];
-  let cursor=0;
-  await new Promise((resolve,reject)=>{
-    const req=db.transaction("blocks").objectStore("blocks").openCursor(range(id));
-    req.onerror=()=>reject(req.error);
-    req.onsuccess=()=>{
-      const c=req.result;
-      if(!c){cursor===s.capturedSamples?resolve():reject(new Error("PCM export incomplete"));return;}
-      if(c.value.start!==cursor){reject(new Error("PCM gap"));return;}
-      cursor+=c.value.samples.length;parts.push(pcm16(c.value.samples));c.continue();
-    };
-  });
+  // Read only the committed snapshot boundary, even if capture continues.
+  for(let start=0;start<s.capturedSamples;start+=16000*25)
+    parts.push(pcm16(await readWindow(db,id,start,Math.min(s.capturedSamples,start+16000*25))));
   return new Blob(parts,{type:"audio/wav"});
 }

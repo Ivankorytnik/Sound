@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const core = document.createElement('script');
-  core.src = './app-core.js?build=meeting-summary-20261124-02';
+  core.src = './app-core.js?build=speechlab-live-20261201-01';
   core.defer = true;
   core.addEventListener('load', () => {
     const folder = document.createElement('script');

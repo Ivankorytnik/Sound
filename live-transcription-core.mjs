@@ -1,4 +1,5 @@
 export function windowSpec(profile) {
+  if(!profile||!Number.isFinite(profile.chunk)||profile.chunk<8||!Number.isFinite(profile.overlap)||profile.overlap<0)throw new Error("Invalid profile");
   const rate=16000;
   const size=Math.max(rate*8,Math.floor(Math.min(29,profile.chunk)*rate));
   const overlap=Math.max(0,Math.floor(Math.min(profile.overlap,profile.chunk/4)*rate));
@@ -24,7 +25,7 @@ export function wordKey(word) {
 
 export function mergeWindow(previous, current) {
   const words=normalizedWords(current.text);
-  const overlap=previous?Math.max(0,previous.end-current.start):0;
+  const overlap=previous&&current.start>previous.start?Math.max(0,Math.min(previous.end,current.end)-current.start):0;
   let trim=0;
   if(overlap>0&&previous?.text&&words.length) {
     const left=normalizedWords(previous.text);
@@ -33,10 +34,15 @@ export function mergeWindow(previous, current) {
     // When detailed timing is present, only remove whole words in segments
     // whose timestamps fit in the actual shared audio interval.
     if(current.precision==="segment"&&previous.precision==="segment") {
-      const prefix=(current.chunks||[]).filter(s=>s.timestamp[1]<=previous.end/rate+0.001);
-      const suffix=(previous.chunks||[]).filter(s=>s.timestamp[0]>=current.start/rate-0.001);
+      // A decoder segment can cross the seam and contain both shared and NEW words.
+      // Bound the lexical match by segments intersecting the shared interval, not
+      // only segments fully enclosed in it. Raw output is retained for review.
+      const prefix=(current.chunks||[]).filter(s=>Number.isFinite(s.timestamp?.[0])&&s.timestamp[0]<previous.end/rate);
+      const suffix=(previous.chunks||[]).filter(s=>Number.isFinite(s.timestamp?.[1])&&s.timestamp[1]>current.start/rate);
       bound=Math.min(bound,normalizedWords(prefix.map(s=>s.text).join(" ")).length,normalizedWords(suffix.map(s=>s.text).join(" ")).length);
     }
+    // Never erase a whole repeated utterance based on coarse timing alone.
+    if(current.precision!=='segment')bound=Math.min(bound,words.length-1);
     for(let n=bound;n>=3;n--) {
       if(left.slice(-n).every((w,i)=>wordKey(w)&&wordKey(w)===wordKey(words[i]))) {trim=n;break;}
     }
@@ -56,7 +62,7 @@ export function mergeWindow(previous, current) {
   }
   const aligned=normalizedWords(chunks.map(s=>s.text).join(" ")).map(wordKey).join(" ")===normalizedWords(text).map(wordKey).join(" ");
   const finalChunks=aligned?chunks:text?[{text,timestamp:[current.start/16000,current.end/16000]}]:[];
-  return {...current,rawText:current.text,text,chunks:finalChunks,trimmedWords:trim,precision:aligned?current.precision:"window"};
+  return {...current,rawText:current.text,rawChunks:current.chunks,text,chunks:finalChunks,trimmedWords:trim,boundaryReview:overlap>0&&current.precision!=='segment',precision:aligned?current.precision:"window"};
 }
 
 export function wavHeader(samples) {
