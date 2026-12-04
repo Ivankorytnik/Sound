@@ -25,6 +25,18 @@ test('Do not delete genuine repetition with coarse timestamps',()=>{
 test('Invalid profile is rejected',()=>{
   for(const p of [{chunk:NaN,overlap:3},{chunk:-1,overlap:3},{chunk:28,overlap:-1}])assert.throws(()=>windowSpec(p));
 });
+test('Coarse seam tolerates one clipped-word substitution with long anchored overlap',()=>{
+  const a={start:0,end:28*16000,text:'The new office will open in March. Good morning everyone.',precision:'window'};
+  const b={start:25*16000,end:36*16000,text:'We will open in March. Good morning everyone. We need to discuss the schedule.',precision:'window'};
+  const result=mergeWindow(a,b);
+  assert.equal(result.text,'We need to discuss the schedule.');
+  assert.equal(result.rawText,b.text);assert.equal(result.boundaryReview,true);
+  assert.equal(mergeWindow(a,{...b,start:28*16000}).text,b.text);
+  const repeated={...b,text:'We will open in March. Good morning everyone.'};
+  assert.equal(mergeWindow(a,repeated).text,repeated.text);
+  const different={...b,text:'We will close in March. Good morning everyone. We need to discuss the schedule.'};
+  assert.equal(mergeWindow(a,different).text,different.text);
+});
 test('A segment crossing the seam may contain duplicate prefix and new suffix',()=>{
   const a={start:0,end:27*16000,text:'The new office will open in March.',precision:'segment',chunks:[{text:'The new office will open in March.',timestamp:[24,27]}]};
   const b={start:23*16000,end:36*16000,text:'The new office will open in March. Good morning everyone.',precision:'segment',chunks:[{text:'The new office will open in March. Good morning everyone.',timestamp:[23,33]}]};

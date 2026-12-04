@@ -45,6 +45,9 @@ jobs:
           npm run test:browser
           npm run test:resilience
           npm run test:load
+      - name: Isolated browser crash recovery
+        timeout-minutes: 3
+        run: npm run test:crash
       - name: Browser smoke test
         run: |
           node video_source_test.cjs

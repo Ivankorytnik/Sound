@@ -46,6 +46,17 @@ export function mergeWindow(previous, current) {
     for(let n=bound;n>=3;n--) {
       if(left.slice(-n).every((w,i)=>wordKey(w)&&wordKey(w)===wordKey(words[i]))) {trim=n;break;}
     }
+    // At a clipped window start the decoder may substitute one word (e.g.
+    // "office will open ..." / "we will open ..."). Keep the temporal bound,
+    // require a long match and three exact trailing anchors. Never remove an
+    // entire coarse-timed utterance. Preserve raw output for boundary review.
+    if(!trim&&current.precision==='window'){
+      for(let n=bound;n>=8;n--){
+        const tail=left.slice(-n).map(wordKey),prefix=words.slice(0,n).map(wordKey);
+        const mismatches=tail.reduce((count,w,i)=>count+(!w||w!==prefix[i]?1:0),0);
+        if(mismatches===1&&tail.slice(-3).every((w,i)=>w&&w===prefix[n-3+i])){trim=n;break;}
+      }
+    }
   }
   const text=words.slice(trim).join(" ");
   let remaining=trim;

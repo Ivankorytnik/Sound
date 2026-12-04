@@ -1,0 +1,269 @@
+{
+  "date": "2026-12-04",
+  "measurements": [
+    {
+      "case": "base-accurate",
+      "status": "MEASURED",
+      "config": {
+        "modelId": "onnx-community/whisper-base",
+        "preferredDevice": "wasm",
+        "language": "english",
+        "quality": "accurate",
+        "chunkSeconds": 27,
+        "overlapSeconds": 4,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "duration": 35.94,
+      "offlineAfterFirstWindow": false,
+      "baseline": {
+        "wer": 0,
+        "seconds": 35.24830000001192,
+        "rtf": 0.9807540345022795
+      },
+      "live": {
+        "wer": 0,
+        "seconds": 35.48780000001192,
+        "rtf": 0.9874179187538098
+      },
+      "qualityRegression": false,
+      "limitations": "Synthetic English only; one warm-cache run each, including model initialization. Live windows submitted immediately, not paced like a meeting. Not conference load or a statistically robust speed claim."
+    },
+    {
+      "case": "base-accurate-russian",
+      "status": "MEASURED",
+      "config": {
+        "modelId": "onnx-community/whisper-base",
+        "preferredDevice": "wasm",
+        "language": "russian",
+        "quality": "accurate",
+        "chunkSeconds": 27,
+        "overlapSeconds": 4,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "duration": 63.76575,
+      "offlineAfterFirstWindow": false,
+      "baseline": {
+        "wer": 0.125,
+        "cer": 0.02486678507992895,
+        "seconds": 35.0525,
+        "rtf": 0.5497073272093562
+      },
+      "live": {
+        "wer": 0.125,
+        "cer": 0.02486678507992895,
+        "seconds": 39.6335,
+        "rtf": 0.6215484017674064
+      },
+      "qualityRegression": false,
+      "limitations": "Synthetic speech only; one warm-cache run each, including model initialization. Live windows submitted immediately, not paced like a meeting. Not conference load or a statistically robust speed claim. CER includes normalized spaces; punctuation/case ignored."
+    },
+    {
+      "case": "tiny-balanced",
+      "status": "MEASURED",
+      "config": {
+        "modelId": "onnx-community/whisper-tiny",
+        "preferredDevice": "wasm",
+        "language": "english",
+        "quality": "balanced",
+        "chunkSeconds": 28,
+        "overlapSeconds": 3,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": false,
+        "cleanup": "standard"
+      },
+      "duration": 35.94,
+      "offlineAfterFirstWindow": false,
+      "baseline": {
+        "wer": 0,
+        "seconds": 9.45790000000596,
+        "rtf": 0.2631580411799099
+      },
+      "live": {
+        "wer": 0,
+        "seconds": 9.941899999976158,
+        "rtf": 0.27662493043895825
+      },
+      "qualityRegression": false,
+      "limitations": "Synthetic English only; one warm-cache run each, including model initialization. Live windows submitted immediately, not paced like a meeting. Not conference load or a statistically robust speed claim."
+    },
+    {
+      "case": "tiny-fast",
+      "status": "MEASURED",
+      "config": {
+        "modelId": "onnx-community/whisper-tiny",
+        "preferredDevice": "wasm",
+        "language": "english",
+        "quality": "fast",
+        "chunkSeconds": 29,
+        "overlapSeconds": 0,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": false,
+        "cleanup": "standard"
+      },
+      "duration": 35.94,
+      "offlineAfterFirstWindow": false,
+      "baseline": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 10.169400000005961,
+        "rtf": 0.2829549248749572
+      },
+      "live": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 9.5555,
+        "rtf": 0.2658736783528103
+      },
+      "qualityRegression": false,
+      "limitations": "Synthetic speech only; one warm-cache run each, including model initialization. Live windows submitted immediately, not paced like a meeting. Not conference load or a statistically robust speed claim. CER includes normalized spaces; punctuation/case ignored."
+    },
+    {
+      "case": "tiny-accurate",
+      "status": "MEASURED",
+      "config": {
+        "modelId": "onnx-community/whisper-tiny",
+        "preferredDevice": "wasm",
+        "language": "english",
+        "quality": "accurate",
+        "chunkSeconds": 27,
+        "overlapSeconds": 4,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "duration": 35.94,
+      "offlineAfterFirstWindow": false,
+      "baseline": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 16.38880000001192,
+        "rtf": 0.4560044518645498
+      },
+      "live": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 24.31989999997616,
+        "rtf": 0.6766805787416851
+      },
+      "qualityRegression": false,
+      "limitations": "Synthetic speech only; one warm-cache run each, including model initialization. Live windows submitted immediately, not paced like a meeting. Not conference load or a statistically robust speed claim. CER includes normalized spaces; punctuation/case ignored."
+    },
+    {
+      "case": "tiny-max",
+      "status": "MEASURED",
+      "config": {
+        "modelId": "onnx-community/whisper-tiny",
+        "preferredDevice": "wasm",
+        "language": "english",
+        "quality": "max",
+        "chunkSeconds": 26,
+        "overlapSeconds": 5,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "duration": 35.94,
+      "offlineAfterFirstWindow": false,
+      "baseline": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 15.827,
+        "rtf": 0.44037284362826934
+      },
+      "live": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 16.76419999998808,
+        "rtf": 0.46644963828570063
+      },
+      "qualityRegression": false,
+      "limitations": "Synthetic speech only; one warm-cache run each, including model initialization. Live windows submitted immediately, not paced like a meeting. Not conference load or a statistically robust speed claim. CER includes normalized spaces; punctuation/case ignored."
+    },
+    {
+      "case": "tiny-noisy",
+      "status": "MEASURED",
+      "config": {
+        "modelId": "onnx-community/whisper-tiny",
+        "preferredDevice": "wasm",
+        "language": "english",
+        "quality": "noisy",
+        "chunkSeconds": 20,
+        "overlapSeconds": 4,
+        "useVad": true,
+        "vadThreshold": 0.0055,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "duration": 35.94,
+      "offlineAfterFirstWindow": false,
+      "baseline": {
+        "wer": 0.25,
+        "cer": 0.2505643340857788,
+        "seconds": 9.3045,
+        "rtf": 0.25888981636060104
+      },
+      "live": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 9.432099999994039,
+        "rtf": 0.2624401780744029
+      },
+      "qualityRegression": false,
+      "limitations": "Synthetic speech only; one warm-cache run each, including model initialization. Live windows submitted immediately, not paced like a meeting. Not conference load or a statistically robust speed claim. CER includes normalized spaces; punctuation/case ignored."
+    },
+    {
+      "case": "tiny-accurate-offline",
+      "status": "MEASURED",
+      "config": {
+        "modelId": "onnx-community/whisper-tiny",
+        "preferredDevice": "wasm",
+        "language": "english",
+        "quality": "accurate",
+        "chunkSeconds": 27,
+        "overlapSeconds": 4,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "duration": 35.94,
+      "offlineAfterFirstWindow": true,
+      "baseline": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 21.66859999999404,
+        "rtf": 0.6029104062324441
+      },
+      "live": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 24.09569999998808,
+        "rtf": 0.6704424040063462
+      },
+      "qualityRegression": false,
+      "limitations": "Synthetic speech only; one warm-cache run each, including model initialization. Live windows submitted immediately, not paced like a meeting. Not conference load or a statistically robust speed claim. CER includes normalized spaces; punctuation/case ignored."
+    }
+  ],
+  "browserCrash": {
+    "status": "PASS",
+    "checks": [
+      "Abrupt isolated browser crash and persistent-profile restart",
+      "Committed PCM, original bytes, results and manual edits preserved",
+      "Only unfinished tail processed after restart"
+    ],
+    "capturedSamples": 176000,
+    "completedWindows": 2,
+    "limitations": "Synthetic 11-second PCM, mocked ASR, crash after acknowledged writes. Not OS power loss, real recording or disk-full validation."
+  },
+  "limitations": "One synthetic utterance repeated per language. No independent acceptance, multi-speaker/noisy corpus, OS power loss, real full disk or concurrent three-hour conference validation. Timings are individual local observations, not controlled performance statistics."
+}
