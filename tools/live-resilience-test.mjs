@@ -13,18 +13,18 @@ try{
       const c={w,events:[],call(type,data={},transfer=[]){return new Promise((resolve,reject)=>{const requestId=++seq;pending.set(requestId,{resolve,reject});w.postMessage({type,requestId,...data},transfer);});}};
       w.onmessage=({data})=>{if(data.type==='response'){const p=pending.get(data.requestId);pending.delete(data.requestId);data.error?p.reject(new Error(data.error)):p.resolve(data.value);}else c.events.push(data);};return c;
     };
-    window.setup=async(id,verifyRequested=false)=>{
+    window.setup=async(id,verifyRequested=false,model='onnx-community/whisper-base')=>{
       window.c=makeClient();const ch=new MessageChannel();window.feed=ch.port1;
-      await c.call('init',{session:{id,createdAt:Date.now(),verifyRequested,profile:{model:'onnx-community/whisper-base',chunk:8,overlap:2,vad:false,quality:'balanced',cleanup:'off',detailedTimestamps:true},device:'wasm',language:'russian',capturedSamples:0,coveredEnd:0,nextStart:0,captureEnded:false},port:ch.port2,paused:false},[ch.port2]);
+      await c.call('init',{session:{id,createdAt:Date.now(),verifyRequested,profile:{model,chunk:8,overlap:2,vad:false,quality:'balanced',cleanup:'off',detailedTimestamps:true},device:'wasm',language:'russian',capturedSamples:0,coveredEnd:0,nextStart:0,captureEnded:false},port:ch.port2,paused:false},[ch.port2]);
     };
     window.blocks=(from,count)=>{for(let i=from;i<from+count;i++){const a=new Float32Array(16000).fill(.1);feed.postMessage({type:'block',start:i*16000,buffer:a.buffer},[a.buffer]);}};
   });
   control.fail=true;
-  await page.evaluate(async()=>{await setup('retry');blocks(0,20);});
+  await page.evaluate(async()=>{await setup('retry',false,'onnx-community/whisper-large-v3-turbo');blocks(0,20);});
   await page.waitForFunction(()=>c.events.some(e=>e.type==='recognition-error'&&e.attempts===4));
   await page.waitForFunction(()=>c.events.some(e=>e.type==='status'&&e.session.capturedSamples===320000));
-  assert.equal(control.loads.length,4);assert.ok(control.loads.every(x=>x.modelId==='onnx-community/whisper-base'&&x.device==='wasm'));
-  checks.push('four failed attempts; same model/backend; capture continues');
+  assert.equal(control.loads.length,4);assert.ok(control.loads.every(x=>x.modelId==='onnx-community/whisper-large-v3-turbo'&&x.device==='wasm'));
+  checks.push('four failed attempts; explicit Large/WASM retained without Base substitution; capture continues');
   control.fail=false;
   await page.evaluate(async()=>{feed.postMessage({type:'end',samples:320000});await c.call('resume');});
   await page.waitForFunction(()=>c.events.some(e=>e.type==='complete'));

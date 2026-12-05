@@ -155,7 +155,9 @@ function candidateList(modelId, preferredDevice, quality) {
   if (explicit) {
     const list = [];
     if (webgpu) list.push({ modelId, device: 'webgpu' });
-    if (!modelId.includes('large-v3-turbo')) list.push({ modelId, device: 'wasm' });
+    // An explicit choice must be attempted before any legacy fallback, including
+    // Large on CPU. Live mode pins the first candidate and never downgrades it.
+    list.push({ modelId, device: 'wasm' });
     if (modelId.includes('large-v3-turbo')) {
       if (webgpu) list.push({ modelId: small, device: 'webgpu' });
       list.push({ modelId: base, device: 'wasm' });
