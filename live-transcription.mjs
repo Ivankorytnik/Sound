@@ -101,7 +101,7 @@ class Session{
     else if(e.type==='restored'){this.rows=e.results;this.hooks.result(output(this.rows),false);}
     else if(e.type==='complete'){
       $('liveTranscriptStage').textContent=this.rows.some(r=>r.boundaryReview)
-        ?'Сохранённое аудио обработано · таймкоды по окнам; стыки требуют проверки'
+        ?'Сохранённое аудио обработано · стыки требуют проверки'
         :'Сохранённое аудио обработано · сегментные таймкоды';
       $('liveRecognitionPause').disabled=true;
       this.complete=true;this.hooks.result(output(this.rows),true);if(this.ended){this.hooks.end();$('liveContinueCapture').disabled=false;}

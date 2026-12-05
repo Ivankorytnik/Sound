@@ -26,7 +26,7 @@ export function wordKey(word) {
 export function mergeWindow(previous, current) {
   const words=normalizedWords(current.text);
   const overlap=previous&&current.start>previous.start?Math.max(0,Math.min(previous.end,current.end)-current.start):0;
-  let trim=0;
+  let trim=0, approximateTrim=false;
   if(overlap>0&&previous?.text&&words.length) {
     const left=normalizedWords(previous.text);
     const rate=16000;
@@ -49,12 +49,13 @@ export function mergeWindow(previous, current) {
     // At a clipped window start the decoder may substitute one word (e.g.
     // "office will open ..." / "we will open ..."). Keep the temporal bound,
     // require a long match and three exact trailing anchors. Never remove an
-    // entire coarse-timed utterance. Preserve raw output for boundary review.
-    if(!trim&&current.precision==='window'){
-      for(let n=bound;n>=8;n--){
+    // entire utterance. Segment timestamps can also cross a clipped word;
+    // keep the segment-derived bound above and flag any approximate trim.
+    if(!trim){
+      for(let n=Math.min(bound,words.length-1);n>=8;n--){
         const tail=left.slice(-n).map(wordKey),prefix=words.slice(0,n).map(wordKey);
         const mismatches=tail.reduce((count,w,i)=>count+(!w||w!==prefix[i]?1:0),0);
-        if(mismatches===1&&tail.slice(-3).every((w,i)=>w&&w===prefix[n-3+i])){trim=n;break;}
+        if(mismatches===1&&tail.slice(-3).every((w,i)=>w&&w===prefix[n-3+i])){trim=n;approximateTrim=true;break;}
       }
     }
   }
@@ -73,7 +74,7 @@ export function mergeWindow(previous, current) {
   }
   const aligned=normalizedWords(chunks.map(s=>s.text).join(" ")).map(wordKey).join(" ")===normalizedWords(text).map(wordKey).join(" ");
   const finalChunks=aligned?chunks:text?[{text,timestamp:[current.start/16000,current.end/16000]}]:[];
-  return {...current,rawText:current.text,rawChunks:current.chunks,text,chunks:finalChunks,trimmedWords:trim,boundaryReview:overlap>0&&current.precision!=='segment',precision:aligned?current.precision:"window"};
+  return {...current,rawText:current.text,rawChunks:current.chunks,text,chunks:finalChunks,trimmedWords:trim,boundaryReview:approximateTrim||(overlap>0&&current.precision!=='segment'),precision:aligned?current.precision:"window"};
 }
 
 export function wavHeader(samples) {

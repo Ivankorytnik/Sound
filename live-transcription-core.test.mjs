@@ -42,6 +42,23 @@ test('A segment crossing the seam may contain duplicate prefix and new suffix',(
   const b={start:23*16000,end:36*16000,text:'The new office will open in March. Good morning everyone.',precision:'segment',chunks:[{text:'The new office will open in March. Good morning everyone.',timestamp:[23,33]}]};
   const r=mergeWindow(a,b);assert.equal(r.text,'Good morning everyone.');assert.equal(r.rawText,b.text);assert.equal(r.chunks.map(c=>c.text).join(' '),r.text);
 });
+test('Detailed seam tolerates one clipped word, retains raw data and review flag',()=>{
+  const phrase='Новое соглашение вступит в силу после проверки документов';
+  const prefix='Данное соглашение вступит в силу после проверки документов';
+  const a={start:0,end:27*16000,text:phrase,precision:'segment',chunks:[{text:phrase,timestamp:[19,27]}]};
+  const b={start:23*16000,end:46*16000,text:prefix+' Затем обсудим сроки',precision:'segment',chunks:[{text:prefix,timestamp:[23,30]},{text:'Затем обсудим сроки',timestamp:[30,35]}]};
+  const r=mergeWindow(a,b);
+  assert.equal(r.text,'Затем обсудим сроки');assert.equal(r.trimmedWords,8);
+  assert.equal(r.rawText,b.text);assert.deepEqual(r.rawChunks,b.chunks);
+  assert.equal(r.boundaryReview,true);assert.equal(r.chunks.map(c=>c.text).join(' '),r.text);
+  // No fuzzy erasure of a whole utterance, non-overlap, two mismatches,
+  // or segments whose timestamps exclude the shared interval.
+  assert.equal(mergeWindow(a,{...b,text:prefix}).text,prefix);
+  assert.equal(mergeWindow(a,{...b,start:27*16000}).text,b.text);
+  const changed=b.text.replace('вступит','входит');
+  assert.equal(mergeWindow(a,{...b,text:changed}).text,changed);
+  assert.equal(mergeWindow(a,{...b,chunks:[{text:b.text,timestamp:[30,40]}]}).text,b.text);
+});
 test('Three hours, all profiles, exact coverage and bounded windows',()=>{
   for(const profile of [{chunk:29,overlap:0},p,{chunk:27,overlap:4},{chunk:26,overlap:5},{chunk:20,overlap:4}]){
     let s={profile,nextStart:0,coveredEnd:0,capturedSamples:16000*10800+127,captureEnded:true},w,count=0;
