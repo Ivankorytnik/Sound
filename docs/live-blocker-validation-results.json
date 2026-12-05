@@ -1,0 +1,122 @@
+{
+  "date": "2026-12-05",
+  "measurements": [
+    {
+      "case": "tiny-accurate-webgpu",
+      "status": "MEASURED",
+      "config": {
+        "modelId": "onnx-community/whisper-tiny",
+        "preferredDevice": "webgpu",
+        "language": "english",
+        "quality": "accurate",
+        "chunkSeconds": 27,
+        "overlapSeconds": 4,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "duration": 35.94,
+      "baseline": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 17.68969999998808,
+        "rtf": 0.49220089037251197
+      },
+      "live": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 15.603599999964239,
+        "rtf": 0.43415692821269447
+      },
+      "qualityRegression": false
+    },
+    {
+      "case": "small-accurate",
+      "status": "MEASURED",
+      "config": {
+        "modelId": "onnx-community/whisper-small",
+        "preferredDevice": "wasm",
+        "language": "english",
+        "quality": "accurate",
+        "chunkSeconds": 27,
+        "overlapSeconds": 4,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "duration": 35.94,
+      "baseline": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 147.26180000001193,
+        "rtf": 4.097434613244628
+      },
+      "live": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 115.18940000000596,
+        "rtf": 3.205047301057484
+      },
+      "qualityRegression": false
+    }
+  ],
+  "archiveIntegrity": {
+    "checks": [
+      "All committed original blocks verified by SHA-256",
+      "Uncommitted OPFS tail excluded and replaced at last checkpoint",
+      "Same-length original corruption rejected",
+      "Truncated original cannot be extended with fabricated zero bytes",
+      "Missing original detected",
+      "Legacy bytes explicitly distinguished from hashed new bytes",
+      "Archive part totals must match the session checkpoint",
+      "Recovery preserves PCM/text access but explicitly marks failed original integrity",
+      "UI explicitly reports incomplete original export and offers separate PCM salvage"
+    ],
+    "status": "PASS",
+    "limitations": "Real OPFS/IndexedDB, synthetic bytes and deliberate file corruption; not physical disk failure or OS power loss."
+  },
+  "browserCrash": {
+    "status": "PASS",
+    "checks": [
+      "Abrupt isolated browser crash and persistent-profile restart",
+      "Committed PCM, original bytes, results and manual edits preserved",
+      "Crash between OPFS flush and metadata commit excludes unconfirmed tail; next append replaces it",
+      "Only unfinished tail processed after restart"
+    ],
+    "capturedSamples": 176000,
+    "completedWindows": 2,
+    "limitations": "Synthetic 11-second PCM, mocked ASR, explicit barrier between OPFS flush and IndexedDB metadata commit. Not OS power loss, real recording or disk-full validation."
+  },
+  "offlineRestart": {
+    "status": "PASS",
+    "checks": [
+      "Application opens after complete browser restart with browser network disabled",
+      "Previously committed PCM and result preserved",
+      "Fresh Worker loads cached Tiny/WASM offline and recognizes only remaining tail",
+      "Application code cache excludes audio, transcript files and model weights",
+      "Offline shell can be disabled independently; legacy mode and saved results retained"
+    ],
+    "windows": 2,
+    "audioSeconds": 35.94,
+    "limitations": "Synthetic English, Tiny/WASM, same browser profile and origin after successful online preparation. Not cleared cache, private mode, another machine/model or OS power loss."
+  },
+  "archiveLoad": {
+    "status": "PASS",
+    "blocks": 5400,
+    "bytesPerBlock": 32768,
+    "equivalentAudioSeconds": 10800,
+    "confirmedBytes": 176947200,
+    "physicalFileBytes": 176947200,
+    "integrity": {
+      "status": "verified",
+      "verifiedBytes": 176947200,
+      "legacyBytes": 0
+    },
+    "writeSeconds": 26.2085,
+    "verifySeconds": 4.079700000017882,
+    "limitations": "Accelerated 5400 random blocks representing 2-second archive intervals. Real OPFS file and checksums; not encoded audio, three hours wall time, video conference load or actual disk-full test."
+  },
+  "limitations": "Synthetic test data; local timing observations under variable host load, including other tests, not controlled performance statistics. Large-v3-Turbo, actual three-hour conference, physical disk exhaustion and OS power loss not validated."
+}
