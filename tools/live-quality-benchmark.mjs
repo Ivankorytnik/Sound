@@ -93,7 +93,10 @@ try{
   if(result.status==='MEASURED')result.qualityRegression=result.live.wer>result.baseline.wer;
   await mkdir(`${root}/test-results`,{recursive:true});await writeFile(`${root}/test-results/quality-benchmark-${model}-${quality}${language==='english'?'':'-russian'}${device==='wasm'?'':'-webgpu'}${offlineAfterFirstWindow?'-offline':''}${sampleName==='normal'?'':`-${sampleName}`}${corpus==='synthetic'?'':'-fleurs-ru'}.json`,JSON.stringify(result,null,2));
   if(model==='tiny'&&quality==='accurate'&&language==='english'&&!offlineAfterFirstWindow&&device==='wasm'&&sampleName==='normal')await writeFile(`${root}/test-results/quality-benchmark.json`,JSON.stringify(result,null,2));
-  console.log(JSON.stringify({status:result.status,config:result.config,environment:result.environment,duration:result.duration,qualityRegression:result.qualityRegression,baseline:result.baseline&&{wer:result.baseline.wer,cer:result.baseline.cer,seconds:result.baseline.seconds},live:result.live&&{wer:result.live.wer,cer:result.live.cer,seconds:result.live.seconds,windows:result.live.windows}},null,2));
+  const metrics={status:result.status,config:result.config,environment:result.environment,duration:result.duration,qualityRegression:result.qualityRegression,baseline:result.baseline&&{wer:result.baseline.wer,cer:result.baseline.cer,seconds:result.baseline.seconds},live:result.live&&{wer:result.live.wer,cer:result.live.cer,seconds:result.live.seconds,windows:result.live.windows}};
+  await mkdir(`${root}/test-results/metrics`,{recursive:true});
+  await writeFile(`${root}/test-results/metrics/quality-${model}-${quality}-${language}-${device}-${sampleName}-${corpus}.json`,JSON.stringify(metrics,null,2)+'\n');
+  console.log(JSON.stringify(metrics,null,2));
   if(result.status!=='MEASURED')process.exitCode=1;
   else if(result.qualityRegression)process.exitCode=2;
 }finally{await browser?.close();server.close();}
