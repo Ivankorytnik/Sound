@@ -3,7 +3,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir,mkdtemp,writeFile} from 'node:fs/promises';
 import {serve,root} from './test-server.mjs';
-const {server,url,control}=await serve({mock:true,port:8772});
+const {server,url,control}=await serve({mock:true,port:8772,archiveBarrier:true});
 await mkdir(`${root}/test-results`,{recursive:true});
 const profile=await mkdtemp(`${root}/test-results/crash-profile-`);
 let context;
@@ -35,11 +35,18 @@ try{
   await page.waitForFunction(()=>client.events.some(e=>e.type==='status'&&e.session.capturedSamples===176000));
   const before=await page.evaluate(()=>client.call('snapshot'));
   assert.equal(before.results.length,1);
+  // Hold metadata commit AFTER the OPFS append/flush. Kill the real browser in
+  // that precise gap and prove the extra bytes never become confirmed audio.
+  control.holdArchiveCommit=true;
+  await page.evaluate(()=>{window.uncommitted=client.call('archive',{blob:new Blob(['UNCOMMITTED'])}).catch(()=>{});});
+  const barrierDeadline=Date.now()+10000;
+  while(!control.archiveCommitBlocked){if(Date.now()>barrierDeadline)throw new Error('Archive commit barrier not reached');await new Promise(r=>setTimeout(r,25));}
   const closed=new Promise(resolve=>context.once('close',resolve));
   const cdp=await context.newCDPSession(page);
   await cdp.send('Browser.crash').catch(()=>{});
   await Promise.race([closed,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Browser crash did not close context')),10000))]);
   context=null;
+  control.holdArchiveCommit=false;
   page=await open();
   await page.evaluate(()=>client.call('recover',{id:'browser-crash'}));
   const after=await page.evaluate(()=>client.call('snapshot'));
@@ -47,6 +54,8 @@ try{
   assert.deepEqual(after.results,before.results);
   assert.deepEqual(after.session.editor,before.session.editor);
   assert.equal(await page.evaluate(async()=>await (await client.call('original')).text()),'original-before-browser-crash');
+  await page.evaluate(()=>client.call('archive',{blob:new Blob(['-resumed'])}));
+  assert.equal(await page.evaluate(async()=>await (await client.call('original')).text()),'original-before-browser-crash-resumed');
   const calls=control.loads.length;
   await page.evaluate(()=>client.call('resume'));
   await page.waitForFunction(()=>client.events.some(e=>e.type==='complete'));
@@ -55,6 +64,6 @@ try{
   assert.equal(final.results.length,2);
   assert.deepEqual(final.results[0],before.results[0]);
   assert.equal(control.loads.length,calls+1);
-  const result={status:'PASS',checks:['Abrupt isolated browser crash and persistent-profile restart','Committed PCM, original bytes, results and manual edits preserved','Only unfinished tail processed after restart'],capturedSamples:176000,completedWindows:final.results.length,limitations:'Synthetic 11-second PCM, mocked ASR, crash after acknowledged writes. Not OS power loss, real recording or disk-full validation.'};
+  const result={status:'PASS',checks:['Abrupt isolated browser crash and persistent-profile restart','Committed PCM, original bytes, results and manual edits preserved','Crash between OPFS flush and metadata commit excludes unconfirmed tail; next append replaces it','Only unfinished tail processed after restart'],capturedSamples:176000,completedWindows:final.results.length,limitations:'Synthetic 11-second PCM, mocked ASR, explicit barrier between OPFS flush and IndexedDB metadata commit. Not OS power loss, real recording or disk-full validation.'};
   await writeFile(`${root}/test-results/browser-crash.json`,JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));
 }finally{await context?.close();server.close();}

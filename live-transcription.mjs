@@ -93,7 +93,7 @@ class Session{
       this.session=e.session;this.paused=e.paused;
       const s=e.session,seconds=s.capturedSamples/16000,done=s.coveredEnd/16000;
       this.hooks.duration?.(seconds);
-      $('liveSessionStatus').textContent=`${s.verifying?'Итоговая перепроверка · ':''}Сохранено аудио ${time(seconds)} · распознано ${time(done)} · очередь ${time(Math.max(0,seconds-done))} · ${seconds?(100*done/seconds).toFixed(1):0}% · исходник ${((s.originalBytes||0)/1048576).toFixed(1)} МБ${(s.archives?.length||0)>1?` · ${s.archives.length} части аудио`:''}${this.paused?' · распознавание на паузе':''}${this.rows.at(-1)?.rtf!=null?` · RTF ${this.rows.at(-1).rtf.toFixed(2)}`:''}${s.lastError||s.job?.error||s.captureError?` · ОШИБКА: ${s.lastError||s.job?.error||s.captureError}`:''}`;
+      $('liveSessionStatus').textContent=`${s.verifying?'Итоговая перепроверка · ':''}Сохранено аудио ${time(seconds)} · распознано ${time(done)} · очередь ${time(Math.max(0,seconds-done))} · ${seconds?(100*done/seconds).toFixed(1):0}% · исходник ${((s.originalBytes||0)/1048576).toFixed(1)} МБ${(s.archives?.length||0)>1?` · ${s.archives.length} части аудио`:''}${this.paused?' · распознавание на паузе':''}${this.rows.at(-1)?.rtf!=null?` · RTF ${this.rows.at(-1).rtf.toFixed(2)}`:''}${s.lastError||s.job?.error||s.captureError||s.archiveError?` · ОШИБКА: ${s.lastError||s.job?.error||s.captureError||s.archiveError}`:''}`;
       $('liveRecognitionPause').textContent=this.paused?'Продолжить распознавание':'Пауза распознавания';
     }else if(e.type==='verification-started'){
       this.verifying=true;this.draftRows=this.rows;this.rows=[];$('liveSessionStatus').textContent='Итоговая перепроверка всей сохранённой записи';
@@ -191,12 +191,17 @@ class Session{
     // Both files contain only committed checkpoints, never pending in-memory data.
     const snapshot=await this.c.call('snapshot');
     await saveLocal(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}),`${this.id}.json`,'_session');
-    const parts=snapshot.session.archives||[{index:0}];let saved=0;
+    const parts=snapshot.session.archives||[{index:0}];let saved=0;const failed=[];
     for(const part of parts){
-      const original=await this.c.call('original',{index:part.index}).catch(()=>null);
+      const original=await this.c.call('original',{index:part.index}).catch(e=>{failed.push(`часть ${part.index+1}: ${e.message}`);return null;});
       if(original){await saveLocal(original,`${this.id}-part-${part.index+1}.${original.type.includes('ogg')?'ogg':'webm'}`,`_audio_part_${part.index+1}`);saved++;}
     }
-    if(!saved)download(await this.c.call('wav'),`${this.id}-recognition-16k.wav`);
+    let salvage='';
+    if(!saved||failed.length){
+      try{download(await this.c.call('wav'),`${this.id}-recognition-16k.wav`);salvage='Отдельно выгружен PCM для распознавания; он не заменяет оригинал.';}
+      catch(e){salvage=`PCM тоже недоступен: ${e.message}`;}
+    }
+    if(failed.length)throw new Error(`Исходное аудио выгружено не полностью (${saved}/${parts.length}). ${failed.join('; ')}. ${salvage}`);
   }
   log(event){void this.c.call('event',{event}).catch(e=>{this.event({type:'storage-error',message:e.message});});}
   saveEditor(editor){return this.c.call('edit',{editor});}

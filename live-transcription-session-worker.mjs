@@ -1,6 +1,6 @@
 import * as store from './live-transcription-store.mjs';
 import {nextWindow,mergeWindow} from './live-transcription-core.mjs';
-import {appendOriginal,originalFile} from './live-transcription-archive.mjs';
+import {appendOriginal,originalFile,verifyOriginals,closeOriginalWriter} from './live-transcription-archive.mjs';
 let db,id,port,recognizer,pending,paused=false,pumping=false,failed=false;
 let writes=Promise.resolve(),originalWrites=Promise.resolve(),captureFailure=null;
 let archiveFailure=null;
@@ -121,7 +121,12 @@ async function command(m){
     // Validate all PCM incrementally; never materialize the full meeting.
     for(let start=0;start<s.capturedSamples;start+=16000*25)
       await store.readWindow(db,id,start,Math.min(s.capturedSamples,start+16000*25));
-    await store.updateSession(db,id,{captureEnded:true,job:null,recoveredAt:Date.now()});
+    let archiveIntegrity,archiveError=null;
+    try{
+      archiveIntegrity=await verifyOriginals(db,id);
+      if(archiveIntegrity.legacyBytes)archiveError='Старая часть исходного аудио: проверена длина, контрольных сумм нет.';
+    }catch(e){archiveError=`Исходное аудио не прошло проверку: ${errorText(e)} PCM и текст доступны отдельно.`;archiveIntegrity={status:'failed'};}
+    await store.updateSession(db,id,{captureEnded:true,job:null,recoveredAt:Date.now(),archiveIntegrity,archiveError});
     paused=true;send('restored',{results:await store.listResults(db,id)});return status();
   }
   if(m.type==='archive'){
@@ -135,6 +140,7 @@ async function command(m){
   }
   if(m.type==='continue'){
     paused=true;kill();await idle;await writes;await originalWrites.catch(()=>{});
+    closeOriginalWriter();
     const s=await store.getSession(db,id);
     if(!s.captureEnded)throw new Error('Сначала завершите предыдущий захват.');
     const archives=s.archives||(s.originalBytes?[{index:0,bytes:s.originalBytes,mime:s.originalMime}]:[]);
@@ -162,6 +168,7 @@ async function command(m){
   }
   if(m.type==='seal'){
     await writes;await originalWrites.catch(()=>{});
+    closeOriginalWriter();
     const failure=captureFailure||archiveFailure;
     await store.updateSession(db,id,{captureEnded:true,captureError:failure?errorText(failure):m.error||null});
     void pump();return status();

@@ -4,12 +4,13 @@ function request(r){return new Promise((resolve,reject)=>{r.onsuccess=()=>resolv
 function done(tx){return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error||new Error("IndexedDB transaction aborted"));});}
 async function checksum(samples){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',samples))).map(v=>v.toString(16).padStart(2,'0')).join('');}
 export async function openStore(){
-  const req=indexedDB.open(DB_NAME,1);
+  const req=indexedDB.open(DB_NAME,2);
   req.onupgradeneeded=()=>{
     const db=req.result;
-    db.createObjectStore("sessions",{keyPath:"id"});
-    db.createObjectStore("blocks",{keyPath:["id","start"]});
-    db.createObjectStore("results",{keyPath:["id","start"]});
+    if(!db.objectStoreNames.contains('sessions'))db.createObjectStore("sessions",{keyPath:"id"});
+    if(!db.objectStoreNames.contains('blocks'))db.createObjectStore("blocks",{keyPath:["id","start"]});
+    if(!db.objectStoreNames.contains('results'))db.createObjectStore("results",{keyPath:["id","start"]});
+    if(!db.objectStoreNames.contains('archiveChunks'))db.createObjectStore('archiveChunks',{keyPath:['id','index','offset']});
   };
   const db=await request(req);
   db.onversionchange=()=>db.close();
@@ -68,6 +69,24 @@ export async function readWindow(db,id,start,end){
 export async function listResults(db,id){
   return request(db.transaction("results").objectStore("results").getAll(range(id)));
 }
+export async function commitArchive(db,id,index,offset,size,hash,mime){
+  if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(size)||size<=0||size>64*1048576||!/^[a-f0-9]{64}$/.test(hash))throw new Error('Invalid archive checkpoint');
+  const tx=db.transaction(['sessions','archiveChunks'],'readwrite'),end=done(tx);
+  try{
+    const ss=tx.objectStore('sessions'),s=await request(ss.get(id));
+    if(!s||(s.archiveIndex||0)!==index)throw new Error('Archive part changed');
+    const archives=s.archives||[{index:0,bytes:s.originalBytes||0,mime:s.originalMime}];
+    const part=archives[index]||{index,bytes:0,mime};
+    if(part.bytes!==offset)throw new Error('Archive checkpoint gap');
+    tx.objectStore('archiveChunks').add({id,index,offset,size,hash});
+    archives[index]={...part,bytes:offset+size,mime:mime||part.mime,checksumStart:part.checksumStart??offset};
+    const updated={...s,archives,originalBytes:archives.reduce((n,p)=>n+p.bytes,0),originalMime:mime||s.originalMime,archiveIntegrity:null,updatedAt:Date.now()};
+    ss.put(updated);await end;return updated;
+  }catch(e){try{tx.abort();}catch{}await end.catch(()=>{});throw e;}
+}
+export async function listArchiveChunks(db,id,index){
+  return request(db.transaction('archiveChunks').objectStore('archiveChunks').getAll(IDBKeyRange.bound([id,index,0],[id,index,Number.MAX_SAFE_INTEGER])));
+}
 export async function commitResult(db,id,window,result){
   const tx=db.transaction(["sessions","results"],"readwrite"),end=done(tx);
   try{
@@ -79,9 +98,10 @@ export async function commitResult(db,id,window,result){
   }catch(e){try{tx.abort();}catch{}await end.catch(()=>{});throw e;}
 }
 export async function deleteSession(db,id){
-  const tx=db.transaction(["sessions","blocks","results"],"readwrite"),end=done(tx);
+  const tx=db.transaction(["sessions","blocks","results","archiveChunks"],"readwrite"),end=done(tx);
   tx.objectStore("sessions").delete(id);
   for(const name of ["blocks","results"])tx.objectStore(name).delete(range(id));
+  tx.objectStore('archiveChunks').delete(IDBKeyRange.bound([id,0,0],[id,Number.MAX_SAFE_INTEGER,Number.MAX_SAFE_INTEGER]));
   await end;
 }
 export async function beginVerification(db,id){

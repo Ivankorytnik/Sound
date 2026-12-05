@@ -48,6 +48,15 @@ jobs:
       - name: Isolated browser crash recovery
         timeout-minutes: 3
         run: npm run test:crash
+      - name: Original archive integrity and salvage
+        timeout-minutes: 3
+        run: npm run test:archive
+      - name: Sustained original archive writes
+        timeout-minutes: 8
+        run: npm run test:archive-load
+      - name: Offline application shell and rollback
+        timeout-minutes: 3
+        run: npm run test:offline-shell
       - name: Browser smoke test
         run: |
           node video_source_test.cjs
