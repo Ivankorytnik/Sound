@@ -1,23 +1,28 @@
 // Real local inference only. Downloads public runtime/model weights; never uploads audio.
 import {chromium} from 'playwright';
 import {serve,root} from './test-server.mjs';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 const {server,url}=await serve({port:8771});let browser;
 const model=process.env.BENCH_MODEL||'tiny',quality=process.env.BENCH_QUALITY||'accurate';
 const language=process.env.BENCH_LANGUAGE||'english';
 const device=process.env.BENCH_DEVICE||'wasm';
+const sampleName=process.env.BENCH_SAMPLE||'normal';
+const samples={normal:'speech-normal.ogg',noise:'speech-over-noise.ogg',music:'speech-over-music.ogg',quiet:'speech-quiet-30db.ogg'};
+const browserName=process.env.SPEECHLAB_BROWSER||'chrome';
 const timeoutSeconds=Number(process.env.BENCH_TIMEOUT_SECONDS||180);
 const offlineAfterFirstWindow=process.env.BENCH_OFFLINE==='1';
 const profiles={fast:[29,0,false],balanced:[28,3,false],accurate:[27,4,true],max:[26,5,true],noisy:[20,4,true]};
-if(!['tiny','base','small','large-v3-turbo'].includes(model)||!profiles[quality]||!['english','russian'].includes(language)||!['wasm','webgpu'].includes(device)||!Number.isFinite(timeoutSeconds)||timeoutSeconds<30||timeoutSeconds>1200){server.close();throw new Error('Unsupported benchmark configuration');}
+if(!['tiny','base','small','large-v3-turbo'].includes(model)||!profiles[quality]||!['english','russian'].includes(language)||!['wasm','webgpu'].includes(device)||!samples[sampleName]||!['chromium','chrome','msedge'].includes(browserName)||(language==='russian'&&sampleName!=='normal')||!Number.isFinite(timeoutSeconds)||timeoutSeconds<30||timeoutSeconds>1200){server.close();throw new Error('Unsupported benchmark configuration');}
 try{
-  browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage();
+  browser=await chromium.launch({channel:browserName==='chromium'?undefined:browserName,headless:true});const page=await browser.newPage();
+  const fixture=language==='russian'?'test-results/synthetic-russian.wav':`fixtures/speech-only/${samples[sampleName]}`;
+  const fixtureSha256=createHash('sha256').update(await readFile(`${root}/${fixture}`)).digest('hex');
   await page.exposeFunction('disconnectBenchmarkNetwork',()=>page.context().setOffline(true));
   page.on('console',m=>{if(m.text().startsWith('BENCH'))console.log(m.text());});
   await page.goto(url);await page.waitForSelector('#liveProcessingMode');
-  const result=await page.evaluate(async({model,quality,profile,language,offlineAfterFirstWindow,device,timeoutSeconds})=>{
+  const result=await page.evaluate(async({model,quality,profile,language,offlineAfterFirstWindow,device,timeoutSeconds,fixture})=>{
     const {nextWindow,mergeWindow}=await import('./live-transcription-core.mjs');
-    const fixture=language==='russian'?'./test-results/synthetic-russian.wav':'./fixtures/speech-only/speech-normal.ogg';
     const ctx=new AudioContext(),buffer=await ctx.decodeAudioData(await (await fetch(fixture)).arrayBuffer());
     const offline=new OfflineAudioContext(1,Math.ceil(buffer.duration*16000),16000),src=offline.createBufferSource();src.buffer=buffer;src.connect(offline.destination);src.start();
     const sample=(await offline.startRendering()).getChannelData(0);await ctx.close();
@@ -66,12 +71,13 @@ try{
     }
     const text=rows.map(r=>r.text).join(' '),duration=audio.length/16000;
     return {status:'MEASURED',config,duration,reference,coldStartSeconds,baseline:{...baseline,wer:errorRate(reference,baseline.output.text),cer:errorRate(reference,baseline.output.text,true),rtf:baseline.seconds/duration},live:{text,seconds,wer:errorRate(reference,text),cer:errorRate(reference,text,true),rtf:seconds/duration,windows:rows.length,rows},limitations:'Synthetic speech only; one warm-cache run each, including model initialization. Live windows submitted immediately, not paced like a meeting. Not conference load or a statistically robust speed claim. CER includes normalized spaces; punctuation/case ignored.'};
-  },{model,quality,profile:profiles[quality],language,offlineAfterFirstWindow,device,timeoutSeconds});
+  },{model,quality,profile:profiles[quality],language,offlineAfterFirstWindow,device,timeoutSeconds,fixture});
+  result.environment={platform:process.platform,arch:process.arch,node:process.version,browser:browser.version(),browserName,fixture,fixtureSha256,sampleName,measuredAt:new Date().toISOString()};
   result.offlineAfterFirstWindow=offlineAfterFirstWindow;
   if(result.status==='MEASURED')result.qualityRegression=result.live.wer>result.baseline.wer;
-  await mkdir(`${root}/test-results`,{recursive:true});await writeFile(`${root}/test-results/quality-benchmark-${model}-${quality}${language==='english'?'':'-russian'}${device==='wasm'?'':'-webgpu'}${offlineAfterFirstWindow?'-offline':''}.json`,JSON.stringify(result,null,2));
-  if(model==='tiny'&&quality==='accurate'&&language==='english'&&!offlineAfterFirstWindow&&device==='wasm')await writeFile(`${root}/test-results/quality-benchmark.json`,JSON.stringify(result,null,2));
-  console.log(JSON.stringify(result,null,2));
+  await mkdir(`${root}/test-results`,{recursive:true});await writeFile(`${root}/test-results/quality-benchmark-${model}-${quality}${language==='english'?'':'-russian'}${device==='wasm'?'':'-webgpu'}${offlineAfterFirstWindow?'-offline':''}${sampleName==='normal'?'':`-${sampleName}`}.json`,JSON.stringify(result,null,2));
+  if(model==='tiny'&&quality==='accurate'&&language==='english'&&!offlineAfterFirstWindow&&device==='wasm'&&sampleName==='normal')await writeFile(`${root}/test-results/quality-benchmark.json`,JSON.stringify(result,null,2));
+  console.log(JSON.stringify({status:result.status,config:result.config,environment:result.environment,duration:result.duration,qualityRegression:result.qualityRegression,baseline:result.baseline&&{wer:result.baseline.wer,cer:result.baseline.cer,seconds:result.baseline.seconds},live:result.live&&{wer:result.live.wer,cer:result.live.cer,seconds:result.live.seconds,windows:result.live.windows}},null,2));
   if(result.status!=='MEASURED')process.exitCode=1;
   else if(result.qualityRegression)process.exitCode=2;
 }finally{await browser?.close();server.close();}

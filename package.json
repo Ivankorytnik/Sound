@@ -10,6 +10,7 @@
     "test:archive-load": "node tools/live-archive-load-test.mjs",
     "test:offline": "node tools/live-offline-restart-test.mjs",
     "test:offline-shell": "node tools/offline-shell-test.mjs",
+    "test:portable": "node tools/run-portable-checks.mjs",
     "test:load": "node tools/live-storage-load-test.mjs",
     "test:real": "node tools/live-real-capture-test.mjs",
     "benchmark": "node tools/live-quality-benchmark.mjs"

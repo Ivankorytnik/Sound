@@ -14,6 +14,8 @@
 
 Дополнительные проверки: `npm run test:archive`, `npm run test:crash`, `npm run test:offline-shell`, `npm run test:offline`, `npm run test:archive-load`. [Закрытие блокеров и измерения](docs/live-blocker-validation-results.json).
 
+Для работы с разных устройств: [единая матрица SL-01–SL-18, контрольный набор и переносимый запуск](docs/REPRODUCIBLE_ACCEPTANCE.md). Код и отчёты общие через GitHub; записи и кеш моделей остаются локальными для каждого браузера. Быстрый запуск общего набора после установки Playwright Chromium: `npm run test:portable`.
+
 ## История прежних версий
 
 # Speech Lab v1.6.0
