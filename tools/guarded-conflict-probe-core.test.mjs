@@ -56,3 +56,20 @@ test('Critical token localization does not require the entire five-word phrase',
   const r=compareCriticalTokens([{text:'итого -125000',timestamp:[24,25]}],left,right,23,27);
   assert.equal(r.length,1);assert.equal(r[0].left.within,1);assert.equal(r[0].right.context,0);
 });
+
+test('Diagnostic distinguishes standalone dash from internal hyphen and numeric sign',()=>{
+  const clips=[{from:20,to:30,text:'проверка'}];
+  const diff=(a,b)=>compareReferenceClips(clips,a,b,23,27).differences[0];
+  const dash=diff('-','это');
+  assert.equal(dash.leftSymbols[0].codePoint,'U+002D');
+  assert.equal(dash.leftSymbols[0].standalone,true);
+  assert.equal(dash.sameLetters,false);
+  const hyphen=diff('по-русски','порусски');
+  assert.equal(hyphen.leftSymbols[0].betweenLetters,true);
+  assert.equal(hyphen.sameLetters,true);
+  const minus=diff('-125','125');
+  assert.equal(minus.leftSymbols[0].adjacentDigit,true);
+  const plus=diff('+пять','пять');
+  assert.equal(plus.leftSymbols[0].codePoint,'U+002B');
+  assert.equal(plus.leftSymbols[0].beforeLetter,true);
+});
