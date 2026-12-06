@@ -218,9 +218,9 @@ test('Whole utterance wholly inside the shared audio is a second decode: removed
   const r=mergeWindow(a,b,mergeHistory([a]));
   assert.equal(r.text,'');assert.equal(r.trimmedWords,4);assert.equal(r.boundaryReview,true);
   assert.equal(r.mergeReason,'contained-repeat-review');assert.equal(r.rawText,text);
-  // Decoder stretched the lone segment to the window end, but it starts in the shared audio.
+  // A lone segment stretched far past the shared audio cannot be proven a second decode: kept.
   const c={...b,chunks:[{text,timestamp:[23,49.36]}]};
-  assert.equal(mergeWindow(a,c,mergeHistory([a])).text,'');
+  assert.equal(mergeWindow(a,c,mergeHistory([a])).text,text);
   // A repetition starting after the shared audio (SL2-QA-04) is kept.
   const d={...b,chunks:[{text,timestamp:[28,49]}]};
   assert.equal(mergeWindow(a,d,mergeHistory([a])).text,text);
@@ -260,7 +260,7 @@ test('Re-split words at a seam are matched by letters within the shared audio on
   const s2='неподгласно культурному или политическому влиянию и что в свое очередь';
   const s3='не подгласно культурному или политическому влиянию и что в свою очередь воздействует технологию';
   const d={start:184*16000,end:211*16000,text:s2,precision:'segment',chunks:[{text:s2,timestamp:[205.8,211]}]};
-  const e={start:207*16000,end:234*16000,text:s3,precision:'segment',chunks:[{text:s3,timestamp:[207,213]}]};
+  const e={start:207*16000,end:234*16000,text:s3,precision:'segment',chunks:[{text:s3,timestamp:[207,212]}]};
   assert.equal(mergeWindow(d,e,mergeHistory([d])).text,'воздействует технологию');
 });
 test('Clipped trailing words of the earlier window are skipped for matching, never deleted; the new year survives',()=>{
@@ -273,4 +273,35 @@ test('Clipped trailing words of the earlier window are skipped for matching, nev
   // Without a clipped final segment at the window end the fragment is not skipped.
   const c={...a,chunks:[{text:left,timestamp:[174,184.5]}]};
   assert.equal(mergeWindow(c,b,mergeHistory([c])).trimmedWords,0);
+});
+
+// Independent QA counterexamples (CX1-CX8): genuine speech and meaning conflicts are never resolved silently.
+function qaRows(left,lt,right,rt,next){
+  const a={start:0,end:27*16000,text:left,precision:'segment',chunks:[{text:left,timestamp:lt}]};
+  const chunks=[{text:right,timestamp:rt},...(next?[{text:next,timestamp:[36,38]}]:[])];
+  const b={start:23*16000,end:50*16000,text:right+(next?' '+next:''),precision:'segment',chunks};
+  return [a,b];
+}
+test('QA CX1/CX6: a repetition starting at the window start but running past the shared audio is kept',()=>{
+  const p='повторяю номер договора сорок два дробь семь от первого марта прошу записать';
+  let [a,b]=qaRows(p,[5,23.5],p,[23,35]);
+  assert.equal(mergeWindow(a,b,mergeHistory([a])).text,b.text);
+  [a,b]=qaRows('это может привести к усадке ткани при стирке',[5,23.5],'это может привести кусадке ткани при стирке',[23,35],'и сушке');
+  assert.equal(mergeWindow(a,b,mergeHistory([a])).text,b.text);
+});
+test('QA CX2/CX3/CX4/CX5: moved negation, swapped numbers, minus/plus, never/always keep both readings',()=>{
+  for(const [l,r] of [['нет он пришёл вовремя и она пришла да','да он пришёл вовремя и она пришла нет'],
+    ['перевод с 5 до 10 числа каждого месяца','перевод с 10 до 5 числа каждого месяца'],
+    ['сегодня температура минус пять градусов','сегодня температура плюс пять градусов'],
+    ['я никогда так не делал раньше','я всегда так не делал раньше']]){
+    const [a,b]=qaRows(l,[22,27],r,[23,27],'далее');
+    assert.equal(mergeWindow(a,b,mergeHistory([a])).text,b.text,l+' / '+r);
+  }
+});
+test('QA CX7/CX8: two different names in the same audio keep both readings',()=>{
+  for(const [l,r] of [['договор вчера подписала Маша из отдела','договор вчера подписала Саша из отдела'],
+    ['договор подписал Иван Петров вчера утром','договор подписал Иван Петрова вчера утром']]){
+    const [a,b]=qaRows(l,[22,27],r,[23,27],'далее');
+    assert.equal(mergeWindow(a,b,mergeHistory([a])).text,b.text,l+' / '+r);
+  }
 });

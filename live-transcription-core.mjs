@@ -102,18 +102,42 @@ function timeEvidence(previous,current,n,overlapStart,overlapEnd){
   if(tokens(suffix.map(s=>s.text).join(' ')).length<n||tokens(prefix.map(s=>s.text).join(' ')).length<n)return 'contradicted';
   return 'overlap';
 }
-// SL2-QA-05: a lexical candidate whose incoming words are carried ONLY by
-// decoder segments lying inside the shared audio interval is a second decode
-// of the same sound, not a new utterance: the audio for a genuine repetition
-// would have to lie after the earlier window ends. The adjacent committed side
-// must itself be the matched suffix and intersect the shared interval. The
-// incoming span must end exactly at a segment boundary, so no new words of a
-// crossing segment are touched. Raw alternative and review flag are retained.
-const CONTAINED_TOLERANCE=0.5;
-const strictCritical=t=>symbolic(t)||numeric.test(key(t))||unit.test(key(t));
-const negations=list=>list.filter(t=>negation.test(key(t))||/^не\p{L}{3,}/u.test(key(t))).length;
-const capitals=list=>list.filter(t=>/^[«"'(]*[А-ЯЁA-Z]/u.test(t)).map(key).sort().join(' ');
-const sameCritical=(a,b)=>a.filter(strictCritical).map(signature).sort().join('|')===b.filter(strictCritical).map(signature).sort().join('|')&&negations(a)===negations(b);
+// SL2-QA-05: a second decode of the SAME shared audio is removed only when the
+// incoming copy fits inside the shared interval. Its end is the actual end of
+// its last segment, or, when the copy ends inside a segment that continues
+// with new words, a word-proportional estimate within that segment. A copy
+// that would run past the shared audio is a genuine repetition (SL2-QA-04).
+// The committed copy must be the adjacent suffix and reach into the overlap.
+// Numbers, amounts, units, signs and negations must agree IN ORDER; two
+// different capitalized names keep both readings. Raw alternative and review
+// flag are retained for every removal.
+const CONTAINED_TOLERANCE=1;
+const strictCritical=t=>symbolic(t)||numeric.test(key(t))||unit.test(key(t))||additionalNumberContext.test(key(t));
+const strongNegation=/^(?:не|нет|ни|без|нельзя|никогда|ничего|ничто|никто|нигде|никак|нисколько|not|no|never|without|cannot|nothing|nobody|none)$/iu;
+// Ordered meaning signature. A standalone negation carries the next word, a
+// "не-" prefixed word is itself, so "неподгласно" equals "не подгласно".
+function criticalSequence(list){
+  const out=[];
+  for(let i=0;i<list.length;i++){
+    const k=key(list[i]);
+    if(strongNegation.test(k))out.push('N:'+k+(key(list[i+1]||'')));
+    else if(/^не\p{L}{3,}/u.test(k))out.push('N:'+k);
+    else if(strictCritical(list[i]))out.push('C:'+signature(list[i]));
+  }
+  return out.join('|');
+}
+const sameCritical=(a,b)=>criticalSequence(a)===criticalSequence(b);
+// Non-initial capitalized words are name candidates. Two different names on
+// both sides is a conflict; a one-sided capitalization/garble variant is not.
+function names(list){
+  const out=[];
+  for(let i=1;i<list.length;i++)if(/^[«"'(]*[А-ЯЁA-Z]/u.test(list[i])&&!/[.!?…]$/u.test(list[i-1]))out.push(key(list[i]));
+  return out;
+}
+function nameConflict(a,b){
+  const x=names(a),y=names(b);
+  return x.some(n=>!y.includes(n))&&y.some(n=>!x.includes(n));
+}
 function segmentTokens(row,raw){
   const text=raw?(row.rawText??row.text):row.text;
   const chunks=raw?(row.rawChunks||row.chunks):row.chunks;
@@ -124,45 +148,31 @@ function segmentTokens(row,raw){
     if(!Number.isFinite(a)||!Number.isFinite(b)||a>=b||a<last||
       a<row.start/16000-1e-6||b>row.end/16000+1e-6)return null;
     last=a;
-    for(const word of tokens(chunks[k].text))all.push({word,a,b,k});
+    const words=tokens(chunks[k].text);
+    words.forEach((word,i)=>all.push({word,a,b,k,i,count:words.length}));
   }
   return all;
+}
+// Estimated end time of the first n incoming tokens.
+function copyEnd(right,n){
+  const t=right[n-1];
+  return t.i===t.count-1?t.b:t.a+(t.b-t.a)*(t.i+1)/t.count;
+}
+function fitsShared(right,n,from,to){
+  return right[0].a>=from-1e-6&&right[0].a<to&&copyEnd(right,n)<=to+CONTAINED_TOLERANCE;
 }
 function containedRepeat(previous,current,tail,n,from,to){
   if(previous?.precision!=='segment'||current?.precision!=='segment')return false;
   const left=segmentTokens(previous,false),right=segmentTokens(current,true);
   if(!left||!right||left.length<n||right.length<n)return false;
-  const suffix=left.slice(-n),prefix=right.slice(0,n);
-  if(right.length>n&&right[n].k===right[n-1].k)return false;
+  const suffix=left.slice(-n),prefix=right.slice(0,n).map(t=>t.word);
   if(!suffix.every((t,i)=>t.word===tail[i]&&t.b>from&&t.a<to))return false;
-  if(!prefix.every(t=>t.a>=from-CONTAINED_TOLERANCE&&t.b<=to+CONTAINED_TOLERANCE))return false;
-  // Same audio, but a different number, amount, sign or negation is a
-  // meaning conflict: keep both readings visible rather than choose one.
-  return sameCritical(tail,prefix.map(t=>t.word));
+  if(!fitsShared(right,n,from,to))return false;
+  return sameCritical(tail,prefix)&&!nameConflict(tail,prefix);
 }
-// Weaker temporal evidence for a whole-utterance or non-critical protected
-// disagreement: the incoming copy starts inside the shared audio while the
-// committed copy's last segment reaches into it, so the copies overlap in time
-// (one voice cannot utter two different copies simultaneously). A genuine
-// repetition starting after the overlap (SL2-QA-04) is never matched here.
-// Numbers, amounts, units, signs and negations must agree as multisets.
-function startsInOverlap(previous,current,tail,prefix,n,from,to){
-  if(previous?.precision!=='segment'||current?.precision!=='segment')return false;
-  const left=segmentTokens(previous,false),right=segmentTokens(current,true);
-  if(!left||!right||left.length<n||right.length<n)return false;
-  const suffix=left.slice(-n);
-  if(!suffix.every((t,i)=>t.word===tail[i]))return false;
-  if(!(suffix.at(-1).b>from&&suffix.at(-1).a<to))return false;
-  if(!(right[0].a>=from-1e-6&&right[0].a<to))return false;
-  return sameCritical(tail,prefix)&&capitals(tail)===capitals(prefix);
-}
-// SL2-QA-05: decoders re-split words at a clipped seam ("неподгласно" /
-// "не подгласно", "к усадке" / "кусадки"), which defeats positional matching.
-// Compare spans by letters with spaces removed. Removal still requires the
-// incoming copy to start inside the shared audio while the committed copy
-// reaches into it, identical numbers/amounts/units/signs, identical negation
-// count (standalone or "не-" prefix), and no capitalized-word disagreement
-// unless the incoming copy lies wholly inside the shared audio.
+// Decoders re-split words at a clipped seam ("неподгласно" / "не подгласно",
+// "к усадке" / "кусадки"), which defeats positional matching: compare spans by
+// letters with spaces removed, under the same temporal and meaning checks.
 const letters=list=>list.map(key).join('');
 function charDistance(a,b){
   let row=Array.from({length:b.length+1},(_,i)=>i);
@@ -175,8 +185,8 @@ function alignedSeam(previous,current,history){
   const from=current.start/16000,to=Math.min(previous.end,current.end)/16000;
   const left=segmentTokens(previous,false),right=segmentTokens(current,true),hist=tokens(history);
   if(!left||!right||!left.length||!right.length)return null;
-  if(!(right[0].a>=from-1e-6&&right[0].a<to))return null;
   for(let k=Math.min(22,right.length);k>=3;k--){
+    if(!fitsShared(right,k,from,to))continue;
     const prefix=right.slice(0,k).map(t=>t.word),b=letters(prefix);
     if(b.length<12)continue;
     // Up to two committed words at the very end of the earlier window may be
@@ -193,9 +203,7 @@ function alignedSeam(previous,current,history){
       const tail=suffix.map(t=>t.word),a=letters(tail);
       if(charDistance(a,b)>Math.floor(.2*Math.max(a.length,b.length)))continue;
       if(a.slice(0,4)!==b.slice(0,4)||a.slice(-4)!==b.slice(-4))continue;
-      if(!sameCritical(tail,prefix))continue;
-      const inside=prefix.length&&right.slice(0,k).every(t=>t.a>=from-CONTAINED_TOLERANCE&&t.b<=to+CONTAINED_TOLERANCE);
-      if(capitals(tail)!==capitals(prefix)&&!inside)continue;
+      if(!sameCritical(tail,prefix)||nameConflict(tail,prefix))continue;
       return {removed:k,matched:m,skipped:skip};
     }
     }
@@ -212,8 +220,7 @@ export function guardedSeam(previous,current,history='',policy='guarded'){
   const end=Math.min(previous.end,current.end),start=current.start;
   const tail=left.slice(-n),prefix=right.slice(0,n);
   const contained=()=>({text:right.slice(n).join(' '),removed:n,candidate:n,reason:'contained-repeat-review',review:true,timing:'contained',rawText:current.rawText??current.text});
-  const overlapEvidence=()=>policy!=='strict'&&(containedRepeat(previous,current,tail,n,start/16000,end/16000)||
-    startsInOverlap(previous,current,tail,prefix,n,start/16000,end/16000));
+  const overlapEvidence=()=>policy!=='strict'&&containedRepeat(previous,current,tail,n,start/16000,end/16000);
   if(n>=right.length)return overlapEvidence()?contained():unchanged('whole-utterance');
   const mismatches=tail.map((v,i)=>({left:v,right:prefix[i],same:key(v)===key(prefix[i]),close:closeWord(key(v),key(prefix[i]))})).filter(x=>!x.same);
   const protectedConflict=tail.some((v,i)=>protectedDifference(v,prefix[i]));
@@ -223,6 +230,9 @@ export function guardedSeam(previous,current,history='',policy='guarded'){
   if(timing==='contradicted')return unchanged('timing-contradiction');
   if(timing==='unavailable')return unchanged('missing-timing');
   if(policy==='strict'&&mismatches.some(x=>!x.close))return unchanged('non-lexical-disagreement');
+  // Signed/negating words outside the protected token list (минус/плюс,
+  // никогда/ничего) must also agree in order before any removal.
+  if(!dashReview&&!sameCritical(tail,prefix))return unchanged('protected-disagreement');
   return {text:right.slice(n).join(' '),removed:n,candidate:n,reason:dashReview?'standalone-dash-review':'accepted',review:dashReview||mismatches.length>0,timing,rawText:current.rawText??current.text};
 }
 

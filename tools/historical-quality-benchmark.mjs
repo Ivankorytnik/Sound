@@ -183,7 +183,7 @@ try{
       scope:'24 concatenated public read-speech clips with 250 ms silence; no natural meetings, overlapping speakers or guaranteed speaker identities. One warm-cache comparison. CER includes normalized spaces.'};
   },{samples:manifest.samples,dump:process.env.BENCH_DUMP==="1"});
   if(metrics.seamDump){await mkdir(root+"/test-results/metrics",{recursive:true});await writeFile(root+"/test-results/metrics/seam-dump-"+partition+".json",JSON.stringify(metrics.seamDump,null,1));delete metrics.seamDump;}
-  if(!third&&!holdout&&metrics.pcmSha256!=='7fe718c681ad415e670337b855f80ed58fc58e86a9a6ba2640753a3ca307180c')throw new Error('Original calibration PCM changed');
+  if(!third&&!holdout&&!fourth&&metrics.pcmSha256!=='7fe718c681ad415e670337b855f80ed58fc58e86a9a6ba2640753a3ca307180c')throw new Error('Original calibration PCM changed');
   if(holdout&&metrics.pcmSha256!=='93e3677f0f04d54a60e6a5bd89853683d12465cd10d47df8985560e60b21c2d6')throw new Error('Original holdout PCM changed');
   const result={candidate,historical,corpusPartition:partition,manifestSha256:sha(manifestBytes),corpusRevision:manifest.revision,corpusLicense:manifest.license,
     sourceHashes:manifest.samples.map(({file,sha256,referenceSha256,datasetLabel})=>({file,sha256,referenceSha256,datasetLabel})),
