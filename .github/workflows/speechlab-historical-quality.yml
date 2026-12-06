@@ -8,6 +8,7 @@ on:
       - 'tools/prepare-fleurs-expanded.py'
       - 'tools/guarded-seam-candidate*.mjs'
       - 'live-transcription-core.mjs'
+      - 'live-transcription-mixed-precision.test.mjs'
       - 'live-transcription-session-worker.mjs'
       - 'transcription-*.js'
   workflow_dispatch:
@@ -41,7 +42,7 @@ jobs:
           node --check tools/historical-quality-benchmark.mjs
           node --check tools/live-archive-integrity-test.mjs
       - name: Guarded seam product and focused unit cases
-        run: node --test live-transcription-core.test.mjs tools/guarded-seam-candidate.test.mjs
+        run: node --test live-transcription-core.test.mjs live-transcription-mixed-precision.test.mjs tools/guarded-seam-candidate.test.mjs
       - name: Prepare unchanged calibration and disjoint 24-clip holdout
         run: python tools/prepare-fleurs-expanded.py
       - name: Real historical vs live inference on both fixed partitions

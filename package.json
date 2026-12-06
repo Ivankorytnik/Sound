@@ -2,7 +2,7 @@
   "name": "speechlab-local-tests",
   "private": true,
   "scripts": {
-    "test": "node --test live-transcription-core.test.mjs live-transcription-store.test.mjs live-transcription-archive-store.test.mjs",
+    "test": "node --test live-transcription-core.test.mjs live-transcription-mixed-precision.test.mjs live-transcription-store.test.mjs live-transcription-archive-store.test.mjs",
     "test:browser": "node tools/live-browser-test.mjs",
     "test:resilience": "node tools/live-resilience-test.mjs",
     "test:crash": "node tools/live-browser-crash-test.mjs",

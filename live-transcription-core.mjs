@@ -195,6 +195,24 @@ function renderGuarded(current,decision,review,policy){
     trimmedWords:decision.removed,boundaryReview:review||(!aligned&&!!text),
     precision:aligned?current.precision:'window',mergePolicy:policy,mergeReason:decision.reason};
 }
+// With only one detailed side, its actual committed boundary segments must
+// support the candidate. A window-level timestamp alone cannot prove a repeat.
+function mixedTimingEvidence(row,n,from,to,side){
+  const chunks=row.chunks||[];
+  if(!chunks.length||normalize(chunks.map(c=>c.text).join(' '))!==normalize(row.text))return false;
+  const start=row.start/16000,end=row.end/16000;
+  if(!chunks.every(c=>Number.isFinite(c.timestamp?.[0])&&Number.isFinite(c.timestamp?.[1])&&
+    c.timestamp[0]>=start&&c.timestamp[1]<=end&&c.timestamp[0]<=c.timestamp[1]))return false;
+  for(let i=1;i<chunks.length;i++)if(chunks[i].timestamp[0]<chunks[i-1].timestamp[0])return false;
+  const ordered=side==='suffix'?[...chunks].reverse():chunks;
+  let count=0;
+  for(const c of ordered){
+    if(c.timestamp[1]<=from||c.timestamp[0]>=to)break;
+    count+=tokens(c.text).length;
+    if(count>=n)return true;
+  }
+  return false;
+}
 export function mergeWindow(previous,current,history=previous?.text||''){
   if(current.precision==='segment'&&(!previous||previous.precision==='segment')){
     const decision=guardedSeam(previous,current,history);
@@ -210,6 +228,15 @@ export function mergeWindow(previous,current,history=previous?.text||''){
   if(n){
     const a=normalizedWords(previous?.text).slice(-n),b=normalizedWords(current.text).slice(0,n);
     if(a.length!==n||a.some((word,i)=>financialDifference(word,b[i])))return renderGuarded(current,{removed:0,reason:'protected-disagreement'},true,'conservative-coarse');
+    const mixed=previous&&((previous.precision==='segment')!==(current.precision==='segment'));
+    if(mixed){
+      if(n>=normalizedWords(current.text).length)return renderGuarded(current,{removed:0,reason:'whole-utterance'},true,'conservative-coarse');
+      const from=current.start/16000,to=Math.min(previous.end,current.end)/16000;
+      const detailed=previous.precision==='segment'?previous:current;
+      if(!mixedTimingEvidence(detailed,n,from,to,detailed===previous?'suffix':'prefix'))
+        return renderGuarded(current,{removed:0,reason:'uncertain-mixed-precision'},true,'conservative-coarse');
+      return {...result,boundaryReview:true,mergePolicy:'conservative-coarse',mergeReason:'mixed-timing-review'};
+    }
   }
   return {...result,mergePolicy:'conservative-coarse'};
 }
