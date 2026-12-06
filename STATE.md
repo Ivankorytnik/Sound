@@ -144,3 +144,11 @@
 - Фактический checkout PR #21 merge SHA 59d54372c93cc1c39e278dee1ddb685fc079cad2. GitHub compare относительно frozen 3a555898a1789549753112b407c8c4114f560de7: ahead 1, behind 0, files=[], merge-base совпадает с кандидатом; core blob 8b6a1c630c380c90ed5f2080f2714a6f4cac6d97. Это доказательство эквивалентного содержимого, не production merge.
 - Linux smoke 146132173869 дошёл до Browser smoke test; historical 146132160712, Windows 146132174719, large-v3-turbo 146132160914 ещё выполняются. Third pending. LT-05 deterministic cases подтверждены на macOS; полный LT-05 частично, LT-06 gate открыт, LT-07 не допущен.
 - Протокол docs/SPEECHLAB_LIVE_LT.md дополнен коммитом 45831c44ab930d8f7a6a93ac1faa4d91dc066ac1. Не повторять завершённые проверки; следующий шаг — оставшиеся 4 jobs. Без изменений кода, корпуса, порогов, merge/deploy. Бюджет 0.
+
+
+## FINAL GATE COMPLETION — Linux and model matrix checkpoint 06.12.2026
+
+- Входной HEAD cef465124a50f2aedd8cba2002635a78a7aed8e9 подтверждён. Linux run 47665426690/job 146132173869 SUCCESS; 32/32 unit, все browser workflow steps success, archive/crash/offline/rollback/video/meeting folders/editing PASS. Фактический checkout 59d54372c93cc1c39e278dee1ddb685fc079cad2 — ранее подтверждённый content-equivalent PR merge относительно 3a555898a1789549753112b407c8c4114f560de7.
+- Real-model matrix 6/6 PASS: Large-v3-Turbo job 146132160914 checkout 3a555898a1789549753112b407c8c4114f560de7, WER/CER 0%/0% в обоих режимах, inference 143.0044 -> 146.4541 с, qualityRegression=false. Artifact 15994951307, API digest sha256:b503f1d4470a4b45b54b202fec8f9f4d57bed06296f165c0a6da30e68fb7f9fb. Английская синтетика, не русский корпус.
+- Historical 146132160712: calibration/holdout inference step completed success; третий frozen corpus step in_progress. Точные WER/CER и manifest/PCM evidence ещё не получены. Windows portable 146132174719 in_progress. Осталось два jobs; LT-05 partial, LT-06 gate open, LT-07 not admitted.
+- Протокол docs/SPEECHLAB_LIVE_LT.md дополнен коммитом 2264425498586141730b00374b647ef1e5cf0881. Без новых запусков, изменений продукта/корпуса/порогов, merge/deploy. Бюджет 0. Следующий шаг — получить только оставшиеся два результата и вынести verdict.
