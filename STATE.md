@@ -136,3 +136,11 @@
 - Run 47665422552/job 146132160974 Small Linux SUCCESS, фактический журнал и checkout 3a555898a1789549753112b407c8c4114f560de7 подтверждены. WER/CER 0% в обоих режимах, inference 49,1021 -> 48,8694 с, qualityRegression=false. Artifact 15994775708, digest из API sha256:3cde9478bab09536a778d55bc204206aae87f0982ed426eb9eefac07891a46d4. Real quality 5/6 подтверждено; large-v3-turbo ещё выполняется.
 - Historical 146132160712, browser 146132173869, macOS 146132174355, Windows 146132174719, large-v3-turbo 146132160914 ещё in_progress. Запрос логов вернул HTTP 404 BlobNotFound на незавершённых jobs. Historical-russian-quality artifact отсутствует; third step pending. Это объективный блокер доказательств, не доказанный дефект продукта.
 - Дополнение протокола docs/SPEECHLAB_LIVE_LT.md сохранено коммитом 4dce0dca62433c919068c284734615ceac13cbe8. LT-05 частично, LT-06 gate открыт, LT-07 не выполнен. Полевой допуск не выдан. Не повторять завершённые jobs, не менять корпус/пороги/защиту и не подгонять решение по третьему корпусу. После завершения уже запущенных CI получить оставшиеся логи и принять решение по прежним критериям. Код не изменён, без merge/deploy, бюджет 0.
+
+
+## FINAL GATE COMPLETION — macOS checkpoint 06.12.2026
+
+- Входной HEAD 5767c4be4d970df7515e7adb90946f16002834e4 подтверждён. macOS run 47665426886/job 146132174355 SUCCESS: декодированный лог 32/32 unit, 8/8 portable groups, новые dash/critical-token/repetition tests PASS.
+- Фактический checkout PR #21 merge SHA 59d54372c93cc1c39e278dee1ddb685fc079cad2. GitHub compare относительно frozen 3a555898a1789549753112b407c8c4114f560de7: ahead 1, behind 0, files=[], merge-base совпадает с кандидатом; core blob 8b6a1c630c380c90ed5f2080f2714a6f4cac6d97. Это доказательство эквивалентного содержимого, не production merge.
+- Linux smoke 146132173869 дошёл до Browser smoke test; historical 146132160712, Windows 146132174719, large-v3-turbo 146132160914 ещё выполняются. Third pending. LT-05 deterministic cases подтверждены на macOS; полный LT-05 частично, LT-06 gate открыт, LT-07 не допущен.
+- Протокол docs/SPEECHLAB_LIVE_LT.md дополнен коммитом 45831c44ab930d8f7a6a93ac1faa4d91dc066ac1. Не повторять завершённые проверки; следующий шаг — оставшиеся 4 jobs. Без изменений кода, корпуса, порогов, merge/deploy. Бюджет 0.
