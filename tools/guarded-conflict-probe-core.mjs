@@ -91,6 +91,18 @@ export function differingTokens(left,right){
   }
   return out;
 }
+function symbolEvidence(t){
+  const marks=[];
+  for(const [i,c] of Array.from(t).entries()){
+    if(!/[-+−±–—‐‑%‰‱]|\p{Sc}/u.test(c))continue;
+    const chars=Array.from(t),prev=chars[i-1]||'',next=chars[i+1]||'';
+    marks.push({codePoint:'U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'),
+      standalone:chars.length===1,betweenLetters:/\p{L}/u.test(prev)&&/\p{L}/u.test(next),
+      beforeLetter:/\p{L}/u.test(next),afterLetter:/\p{L}/u.test(prev),
+      adjacentDigit:/\p{N}/u.test(prev+next)});
+  }
+  return marks;
+}
 export function compareReferenceClips(clips,left,right,from,to){
   if(!Number.isFinite(from)||!Number.isFinite(to)||from>=to)throw new Error('Invalid shared interval');
   if(!clips.every(c=>Number.isFinite(c.from)&&Number.isFinite(c.to)&&c.from<c.to&&typeof c.text==='string'))throw new Error('Invalid reference clip');
@@ -105,6 +117,10 @@ export function compareReferenceClips(clips,left,right,from,to){
     differences:differingTokens(left,right).map(({index,left:x,right:y})=>{
       const dx=x.match(/\p{N}/gu)||[],dy=y.match(/\p{N}/gu)||[];
       return {index,leftShape:tokenShape(x),rightShape:tokenShape(y),
+        // Only enumerate predefined symbol classes, not lexical characters or text.
+        // This distinguishes hyphenation from plus/minus and standalone punctuation.
+        leftSymbols:symbolEvidence(x),rightSymbols:symbolEvidence(y),
+        sameLetters:x.replace(/[^\p{L}]/gu,'')===y.replace(/[^\p{L}]/gu,''),
         sameNonemptyDigitSequence:dx.length>0&&dy.length>0&&dx.join('')===dy.join(''),
         leftTokenOccurrences:occurrences(words,tokenize(x)),rightTokenOccurrences:occurrences(words,tokenize(y))};
     })};
