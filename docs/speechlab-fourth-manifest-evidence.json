@@ -1,0 +1,165 @@
+{
+  "source": "https://huggingface.co/datasets/google/fleurs",
+  "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+  "license": "CC-BY-4.0",
+  "partition": "fourth",
+  "selection": "first 12 unique NFC transcripts per label by filename, alternating labels; exclude frozen earlier 4/calibration/holdout/third by filename and normalized reference; reject audio overlap",
+  "metadataSha256": "cd54f261220f49afbb4c128633a737eca4a22f6c0a8233d3cc891478d06676e6",
+  "exclusionsSha256": "5aeb8ac1a0d8819b81972920a499b0f4c6276bebd94acad77161760ece8a0de4",
+  "thirdEvidenceSha256": "591b601b11afb97eb00d7e78047d863a49f13cb22a8845ce55baaf98e860dd5a",
+  "status": "READY_NO_INFERENCE",
+  "manifestSha256": "f023b3a7263d7bb711ce8facba571d5dedd3b4b5c2f0e5bdbba56c341d0caae3",
+  "priorDistinctFiles": 72,
+  "priorDistinctNormalizedReferences": 72,
+  "priorDistinctAudioHashes": 72,
+  "labels": {
+    "female": 12,
+    "male": 12
+  },
+  "samples": [
+    {
+      "file": "test-results/fleurs-ru-expanded/11280917661293593299.wav",
+      "sha256": "905b3164cf1a5e53fe8e85d4a9f85a9993af002c9c4e99a87dff8b7be5463dbd",
+      "referenceSha256": "54308982f8599969adfca46ccc206cc200834de00d22cd4fd1e4271f5ad53edd",
+      "datasetLabel": "female"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/1188066298748539185.wav",
+      "sha256": "e6bfceb8a07bb2fc9592cb5dc372a8187dd04a8bdc3a5ad05e7666fcad66b037",
+      "referenceSha256": "fa4ec7c7162902e0f30f0e871dd6fc48aba38cec754a912ecb7bc6ae38ca53f9",
+      "datasetLabel": "male"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/11285305154211545636.wav",
+      "sha256": "9d754c9d02125663fbfa26119020f0c8970374594f64faf79f9cd3dce5f0bbec",
+      "referenceSha256": "76bbdef3d62d645464318b996213890afe3e2d4c711f2263730062f019823126",
+      "datasetLabel": "female"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/12011459409279156436.wav",
+      "sha256": "62941115903babcba4300337bfc0bcbdf419ffca2027dd190a9e6a745fbc303a",
+      "referenceSha256": "5fb449401741349eca74444c9b83ffd13b8f4df765df52bc178030f8facbb31d",
+      "datasetLabel": "male"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/11289350897312084530.wav",
+      "sha256": "c7847c436acccba00c8f4d57894f292e6d414d31520ee001309de29c0cf543e5",
+      "referenceSha256": "e87f9650a9e6fd80007e67e91d80d98f2074bfc9dd1e62056790cc55d002a993",
+      "datasetLabel": "female"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/12115058551822366303.wav",
+      "sha256": "4ab9826b738dfc77f027bc0e5c3fd5565c5525802152938b5f51e97a55af96ba",
+      "referenceSha256": "154bc8ec145072fc5f67b76cebedc91f0329647ece2f5f1dde04d20555628908",
+      "datasetLabel": "male"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/1136881583628361900.wav",
+      "sha256": "70365a4a3d0fcd084e6bb2a179f1694f3179c2ff8c25a65a64d69c8b1da99f76",
+      "referenceSha256": "fb80a9c995c866dfe50f108c768f280fdc3e1179ae3906a54c26bb2dea143519",
+      "datasetLabel": "female"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/12208691569228754058.wav",
+      "sha256": "639d1adddfde0183038081ea5cddfe6231cf722ee91ce7bb0ebfe35d08bf0d00",
+      "referenceSha256": "75d0ce43f2e8d3b2f0d47ed47e9a517fb97b6fc324a27004737b37fae6a134d5",
+      "datasetLabel": "male"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/11459714815787973848.wav",
+      "sha256": "4a792bd950389ab52e2667d4bd980f1b863fe9895de491397ac545c0fccf4d20",
+      "referenceSha256": "af6f6f1b27f36d0be860052e1c6a53153397664e99202a5edb0888a6c300535d",
+      "datasetLabel": "female"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/12213459567555616827.wav",
+      "sha256": "28a0a91b6b544db0dbcc1faf5eb7cdbd223cf02c78b6b18f8e48cbe296b6b93e",
+      "referenceSha256": "7164ba2178b0310f03ece655817efe6eb82fb3cb68c06846193ebe774a1c66b5",
+      "datasetLabel": "male"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/11523204250869539219.wav",
+      "sha256": "198b1da03e42b36648fc63ad73640a44ce8d736c9130cacba039bf26bd2e8de8",
+      "referenceSha256": "12c7fdc5a45f4bca66000f3e4afd2a096acbe21050c238e695e2ed8de6f3eb5c",
+      "datasetLabel": "female"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/12250102401530015622.wav",
+      "sha256": "8a9cb3744784e5a6f35210a278a977f1ebd4f26f02948a8e2f1ab56ee9b88cc4",
+      "referenceSha256": "63ed4a19a9c72a70fbb2a6f7cb0c6e448b5ada968dd8f30b384d71a6e48f26ae",
+      "datasetLabel": "male"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/11573660989957981302.wav",
+      "sha256": "fd2b7b429b93ae9ce298eb44a0485cedbb9fcb4fc42f39c768d4d6f3f9b87a66",
+      "referenceSha256": "8b4d3bd5522aa215abd493319205b85888eb77e856d9893967bdc4289c7a438a",
+      "datasetLabel": "female"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/1228407703983109388.wav",
+      "sha256": "8200a6b29417cca89800730dcd1bfc7660e9cf830941987fe84caa4df7ee141b",
+      "referenceSha256": "98ef456cb67195edf06b82857ff72b261eb6637ce4b6f90c143f42f0ef769bc0",
+      "datasetLabel": "male"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/11598752391290873656.wav",
+      "sha256": "252ebadc141375a9f30c2accf10e57590feb3483504e94bc663a18a7bec672f2",
+      "referenceSha256": "a91278c2f971dc3d94c610aec802336a299458a99b5eb825772fdd567f748b27",
+      "datasetLabel": "female"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/12303816502009049849.wav",
+      "sha256": "386198e685b0c14795cf868b664666f50f2bfbb6a99e67d4bc11f45517d1aafc",
+      "referenceSha256": "a32b507abbe97a60095f0ba64804c3abd98c6ace4539ebb24dd179346e7a4e1f",
+      "datasetLabel": "male"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/11625724971940298677.wav",
+      "sha256": "0c448db8335a11e97fbc81cdc2d5efac196887dc6da3c8133559eb42822f7874",
+      "referenceSha256": "1ccb2753e072b01b4f329769f2830bd0c91618232f4c34422f024d30f23d629c",
+      "datasetLabel": "female"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/12442007764138892729.wav",
+      "sha256": "34e9caa34db253030eaa688aa2491b13707c2648651518539537c86b84c9c77d",
+      "referenceSha256": "ba833933947bce1584c5b4a499007fa375f08b7f9a341e8004559a426d6c8bf3",
+      "datasetLabel": "male"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/11633173849696893598.wav",
+      "sha256": "5cb183a7666d4a929ac061caaefce09a9b9680e551b1f6c157cd722b75505722",
+      "referenceSha256": "8f376e0a72bdacd4ce1ab666a1daa5535d4fba44efd15c84376978cccb39da76",
+      "datasetLabel": "female"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/12499357732488895878.wav",
+      "sha256": "ffaf1ddd334dbef2997f030cd13319ebc5798fcfff5976ba09a573669c30aec2",
+      "referenceSha256": "00d4a339614f9e055aa3617b5f8a2cdb0cf39b6192ed49dad2a9a519f9561804",
+      "datasetLabel": "male"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/11656324670150476594.wav",
+      "sha256": "2a4a194837544f3c2e51a08fc452303f3526dc3dc16eae6fdfd8d7f5b3ffbbe7",
+      "referenceSha256": "1a7c401ccd33e367849eb0b3291ab41ce28c69ee1112130e93451d09731dbf74",
+      "datasetLabel": "female"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/12528783284571272855.wav",
+      "sha256": "37c63065cbb557f8f18b21eca69502001bef0709abab0ed724638ced642a39f0",
+      "referenceSha256": "2632b533b63d17bdb2f78782a8fe4d25479a5c16b1719f045c48b723b38d4b83",
+      "datasetLabel": "male"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/11708047455188222610.wav",
+      "sha256": "9d5e8a592d4ec67626be7c7dc3033c08b3733af8b52a832b9904459e97ea7acd",
+      "referenceSha256": "ca071c9d9c6d33e284ab2d5d569f341c57b9ab4232e300275001389c54303ab8",
+      "datasetLabel": "female"
+    },
+    {
+      "file": "test-results/fleurs-ru-expanded/1269942823404884982.wav",
+      "sha256": "2230365eb4fb2c98078b3256479794917be4700faefb902db8b6da1cbac1c394",
+      "referenceSha256": "b237444f55d66c70d1ab4a415dcb549ce749b0266330fb8aff750d73e2a4577a",
+      "datasetLabel": "male"
+    }
+  ]
+}
