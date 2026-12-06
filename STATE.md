@@ -4,6 +4,14 @@
 
 
 
+
+## Независимая акустическая диагностика — итог 06.12.2026
+
+- [Run 47671617601 / job 146151817129](https://github.com/Ivankorytnik/Sound/actions/runs/47671617601/job/146151817129) SUCCESS, decoded log checkout `cbb99d979b1e68192e1919bb7955a0d35b4ca151`, 7/7 unit PASS, Vosk 0.3.45 / vosk-model-small-ru-0.22, archive SHA-256 `961d5ff98a17f4aa6de69864d0aa71fa5bac682301d2b5d17a3f24c5c99a46d4`, exact third PCM `4210299df8db9e927107581554716e5250cec8fa5737c4b34a2dbd43f7948f84`, 0 browser uploads. Numerical evidence: docs/sl2-vosk-evidence-146151817129.json. Artifact 15997261451, API/log ZIP SHA-256 01141a9c127a1ef2372cf3fad77eaf196cd2d569a7af1fb4c30d0fb09f74330a (ZIP not downloaded).
+- 69 s: both unconstrained Vosk modes recognize the exact new ten-word variant once, 68.99–72.92 s, disputed right token 69.77–70.13 s (reported confidence 1.0, not calibrated probability); old token absent. Reference agrees, independent ASR corroborates prior Whisper crop. Retain both alternatives when resolving conflict; no generalized permission to overwrite protected entities.
+- 23 s: Vosk near-match 3 edits in overlap/crossing, no exact match. Crucial coverage evidence: whole clip 27.44–41.30 s (22 reference words, Vosk 22 decoded, 2 edits in each mode) lies strictly inside the unique interval 27–46 of the live window 23–50, whose seven output words exactly repeat previous suffix. Thus no independent output covers that clip in current window assembly. Next clip 41.55–51.03 s partly lies in next window; do not assume all of it lost. Recovery of unique speech takes precedence over trimming. Vosk is independent ASR, not human ground truth or forced alignment; cannot rule out every true repetition from its misses.
+- Next focused diagnostic: re-decode unique interval 27–46 s and overlap-adjacent context using fixed Base/WASM configuration and bounded shorter window, measure reference coverage without changing corpus, VAD/product settings or gate. Candidate design must preserve raw chunks and true repetitions, retry low-coverage speech before deduplication, and retain disputed critical-token alternatives. No fourth inference until product candidate frozen. LT-05 partial, LT-06 FAIL, LT-07 not admitted, no product change/merge/deploy; budget 0.
+
 ## Независимая акустическая диагностика — CI checkpoint 06.12.2026
 
 - Проверен входной HEAD `cbb99d979b1e68192e1919bb7955a0d35b4ca151`. Run 47671475843 / job 146151361004 на `319bfcdf10a5d8201a65b49f88ae10b834eee2c4`: по декодированному журналу checkout совпал, node syntax / Python compile / 7 unit PASS. FAIL исключительно на pip `--only-binary=:all:`: нет подходящего wheel зависимости srt; ASR, reconstruction и quality не выполнялись.
