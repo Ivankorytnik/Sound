@@ -1,0 +1,58 @@
+name: SL2 three-corpus preservation check
+on:
+  push:
+    branches: [qa/sl2-qa-05-evidence-20261206]
+    paths:
+      - '.github/workflows/sl2-preserve-evidence.yml'
+      - 'tools/sl2-recovery-preserve*.mjs'
+permissions:
+  contents: read
+jobs:
+  observed:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: [calibration, holdout, third]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate preservation logic
+        run: |
+          node --check tools/sl2-recovery-preserve.mjs
+          node --test tools/sl2-recovery-preserve-core.test.mjs
+      - name: Install locked browser
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: Reconstruct fixed input
+        run: |
+          if [ "${{ matrix.corpus }}" = third ]; then
+            python tools/prepare-fleurs-third.py
+          else
+            python tools/prepare-fleurs-expanded.py
+          fi
+      - name: Check preservation and original thresholds
+        run: |
+          case "${{ matrix.corpus }}" in
+            calibration) node tools/sl2-recovery-preserve.mjs ;;
+            holdout) BENCH_HOLDOUT=1 node tools/sl2-recovery-preserve.mjs ;;
+            third) BENCH_THIRD=1 node tools/sl2-recovery-preserve.mjs ;;
+          esac
+      - name: Numerical evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sl2-preserve-${{ matrix.corpus }}
+          path: test-results/metrics/sl2-preserve-*.json
+          if-no-files-found: warn
+          retention-days: 7
