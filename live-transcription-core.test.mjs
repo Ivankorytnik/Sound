@@ -326,3 +326,25 @@ test('QA CX9-CX13 and CX1b: names at any position or on one side, comparisons, w
   const [a,b]=qaRows(p,[5,23.5],p,[23,35],'и подписать');
   assert.equal(mergeWindow(a,b,mergeHistory([a])).text,b.text);
 });
+test('QA CX14/CX18: a seam copy is removed whole or not at all, never a time-dependent prefix',()=>{
+  const p='мы договорились что отправим финальную версию отчёта клиенту до конца недели';
+  for(const b of [27.4,27.8,28.2,28.6]){
+    const a={start:0,end:27*16000,text:p,precision:'segment',chunks:[{text:p,timestamp:[21,27]}]};
+    const c={start:23*16000,end:50*16000,text:p,precision:'segment',chunks:[{text:p,timestamp:[23,b]}]};
+    const out=mergeWindow(a,c,mergeHistory([a])).text;
+    assert.ok(out===''||out===p,b+': '+out);
+  }
+  const q='мы согласовали график поставки';
+  const a={start:0,end:27*16000,text:q,precision:'segment',chunks:[{text:q,timestamp:[20,27]}]};
+  const c={start:23*16000,end:50*16000,text:q,precision:'segment',chunks:[{text:q,timestamp:[23,27.9]}]};
+  const out=mergeWindow(a,c,mergeHistory([a])).text;
+  assert.ok(out===''||out===q,out);
+});
+test('QA CX16r: a repeat continuing inside the same segment past the committed copy is flagged for review',()=>{
+  const p='повторяю номер договора сорок два дробь семь от первого марта прошу записать';
+  const a={start:0,end:27*16000,text:p,precision:'segment',chunks:[{text:p,timestamp:[17,23.5]}]};
+  const t=p+' и подписать сегодня же';
+  const c={start:23*16000,end:50*16000,text:t,precision:'segment',chunks:[{text:t,timestamp:[23,31]}]};
+  const r=mergeWindow(a,c,mergeHistory([a]));
+  assert.ok(r.text===t||r.boundaryReview===true);
+});

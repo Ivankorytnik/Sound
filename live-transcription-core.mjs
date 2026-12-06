@@ -183,27 +183,25 @@ function alignedSeam(previous,current,history){
   const from=current.start/16000,to=Math.min(previous.end,current.end)/16000;
   const left=segmentTokens(previous,false),right=segmentTokens(current,true),hist=tokens(history);
   if(!left||!right||!left.length||!right.length)return null;
-  for(let k=Math.min(22,right.length);k>=3;k--){
-    if(!fitsShared(right,k,from,to))continue;
-    const prefix=right.slice(0,k).map(t=>t.word),b=letters(prefix);
-    if(b.length<12)continue;
-    // Up to two committed words at the very end of the earlier window may be
-    // a clipped fragment ("... в тайбе и в" / "в тайбе 2007 году"). They are
-    // only skipped for matching, never deleted, and must sit in the final
-    // segment that reaches the earlier window's end.
-    for(let skip=0;skip<=2;skip++){
+  // The FIRST (longest, least skipped) lexical match decides: the whole
+  // matched copy is removed or nothing is. Never fall back to a shorter
+  // prefix when the full copy fails the time or meaning checks (QA D10).
+  for(let skip=0;skip<=2;skip++){
     if(skip&&!(left.length>skip&&left.slice(-skip).every(t=>/^\p{L}+$/u.test(t.word)&&t.b>=previous.end/16000-CONTAINED_TOLERANCE&&t.k===left.at(-1).k)))break;
     const body=left.slice(0,left.length-skip),hb=hist.length-skip;
-    for(let m=Math.min(22,body.length,hb,k+2);m>=Math.max(3,k-2);m--){
-      const suffix=body.slice(-m);
-      if(!suffix.every((t,i)=>t.word===hist[hb-m+i]))continue;
-      if(!(suffix.at(-1).b>from&&suffix.at(-1).a<to))continue;
-      const tail=suffix.map(t=>t.word),a=letters(tail);
-      if(charDistance(a,b)>Math.floor(.2*Math.max(a.length,b.length)))continue;
-      if(a.slice(0,4)!==b.slice(0,4)||a.slice(-4)!==b.slice(-4))continue;
-      if(!sameCritical(tail,prefix)||nameConflict(tail,prefix))continue;
-      return {removed:k,matched:m,skipped:skip};
-    }
+    for(let k=Math.min(22,right.length);k>=3;k--){
+      const prefix=right.slice(0,k).map(t=>t.word),b=letters(prefix);
+      if(b.length<12)continue;
+      for(let m=Math.min(22,body.length,hb,k+2);m>=Math.max(3,k-2);m--){
+        const suffix=body.slice(-m);
+        if(!suffix.every((t,i)=>t.word===hist[hb-m+i]))continue;
+        if(!(suffix.at(-1).b>from&&suffix.at(-1).a<to))return null;
+        const tail=suffix.map(t=>t.word),a=letters(tail);
+        if(charDistance(a,b)>Math.floor(.2*Math.max(a.length,b.length)))continue;
+        if(a.slice(0,4)!==b.slice(0,4)||a.slice(-4)!==b.slice(-4))continue;
+        if(!fitsShared(right,k,from,to)||!sameCritical(tail,prefix)||nameConflict(tail,prefix))return null;
+        return {removed:k,matched:m,skipped:skip};
+      }
     }
   }
   return null;
@@ -236,15 +234,18 @@ export function guardedSeam(previous,current,history='',policy='guarded'){
   // copy running past it is a genuine repetition (QA CX1b).
   // Both copies describe the same sound, so their end times must agree within
   // Whisper's segment-timestamp jitter (observed up to ~2.2 s, integer-rounded).
+  let uncertainEnd=false;
   if(current.precision==='segment'&&previous.precision==='segment'){
     const rt=segmentTokens(current,true),lt=segmentTokens(previous,false);
     if(rt&&lt&&rt.length>=n&&lt.length>=n){
       // Checked where the copy's end is known: it ends at a segment boundary.
       const last=rt[n-1];
       if(last.i===last.count-1&&last.b>lt.at(-1).b+SAME_SOUND_SLACK)return unchanged('copy-exceeds-overlap');
+      // Inside a segment the end is only estimated: flag for review (QA D11).
+      if(last.i<last.count-1&&copyEnd(rt,n)>lt.at(-1).b+SAME_SOUND_SLACK)uncertainEnd=true;
     }
   }
-  return {text:right.slice(n).join(' '),removed:n,candidate:n,reason:dashReview?'standalone-dash-review':'accepted',review:dashReview||mismatches.length>0,timing,rawText:current.rawText??current.text};
+  return {text:right.slice(n).join(' '),removed:n,candidate:n,reason:dashReview?'standalone-dash-review':'accepted',review:dashReview||mismatches.length>0||uncertainEnd,timing,rawText:current.rawText??current.text};
 }
 
 export function windowSpec(profile) {
