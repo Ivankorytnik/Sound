@@ -141,3 +141,70 @@ test('Detailed full repetition and missing timestamp evidence retain text',()=>{
   const c={...b,text:text+' завтра',chunks:[]};
   const r=mergeWindow(a,c);assert.equal(r.text,c.text);assert.equal(r.boundaryReview,true);
 });
+
+function dashRows(left,right,{leftTime=[23,27],rightTime=[23,27],next='продолжим обсуждение',precision='segment'}={}){
+  const a={start:0,end:27*16000,text:left,precision,chunks:[{text:left,timestamp:leftTime}]};
+  const b={start:23*16000,end:50*16000,text:right+(next?' '+next:''),precision,
+    chunks:[{text:right,timestamp:rightTime},...(next?[{text:next,timestamp:[30,35]}]:[])]};
+  return [a,b];
+}
+test('Standalone ASCII dash / en dash: exact adjacent lexical overlap only; keep raw alternative and review',()=>{
+  for(const [x,y] of [['-','–'],['–','-']]){
+    const [a,b]=dashRows('это '+x+' важная тема разговора','это '+y+' важная тема разговора');
+    const r=mergeWindow(a,b,mergeHistory([a]));
+    assert.equal(r.text,'продолжим обсуждение');
+    assert.equal(r.trimmedWords,5);assert.equal(r.mergeReason,'standalone-dash-review');
+    assert.equal(r.boundaryReview,true);assert.equal(r.rawText,b.text);assert.deepEqual(r.rawChunks,b.chunks);
+    assert.deepEqual(r.chunks,[b.chunks[1]]);
+  }
+});
+test('Dash exception does not erase signed amounts, number words, dates, names, negations, codes or other signs',()=>{
+  const examples=[
+    ['это - 125000 рублей сегодня','это – 125000 рублей сегодня'],
+    ['это - пять рублей сегодня','это – пять рублей сегодня'],
+    ['это - полтора миллиона сегодня','это – полтора миллиона сегодня'],
+    ['это - январь важная дата','это – январь важная дата'],
+    ['это - важная тема Иванов','это – важная тема Петров'],
+    ['это - важная тема Иванов','это – важная тема иванов'],
+    ['это - важная тема не','это – важная тема мы'],
+    ['это - важная тема договора','это – важная тема поставки'],
+    ['это - важная тема AB12','это – важная тема AB12'],
+    ['это − важная тема разговора','это – важная тема разговора'],
+    ['это + важная тема разговора','это – важная тема разговора'],
+    ['это — важная тема разговора','это – важная тема разговора'],
+    ['это - x тема разговора','это – x тема разговора'],
+    ['это - важная тема - договора','это – важная тема – договора'],
+    ['- это важная тема разговора','– это важная тема разговора'],
+    ['это важная тема разговора -','это важная тема разговора –']
+  ];
+  for(const [left,right] of examples){
+    const [a,b]=dashRows(left,right);
+    const r=mergeWindow(a,b,mergeHistory([a]));
+    assert.equal(r.trimmedWords,0,left+' / '+right);
+    assert.equal(r.text,b.text,left+' / '+right);
+    assert.equal(r.rawText,b.text);
+  }
+});
+test('Dash exception preserves real non-overlap repetition, whole utterances and incomplete or wrong boundary evidence',()=>{
+  const left='это - важная тема разговора',right='это – важная тема разговора';
+  const [a,b]=dashRows(left,right);
+  const cases=[
+    [a,{...b,start:27*16000}],
+    dashRows(left,right,{rightTime:[28,30]}),
+    dashRows(left,right,{leftTime:[20,23]}),
+    dashRows(left,right,{leftTime:[23,24],rightTime:[25,27]}),
+    dashRows(left,right,{next:''}),
+    [a,{...b,chunks:[]}],
+    [{...a,chunks:[{text:'другая речь',timestamp:[23,27]}]},b],
+    [{...a,text:'другая речь'},b],
+    dashRows(left,right,{precision:'window'})
+  ];
+  for(const [p,c] of cases){
+    const r=mergeWindow(p,c,left);
+    assert.equal(r.trimmedWords,0);assert.equal(r.text,c.text);assert.equal(r.rawText,c.text);
+  }
+  const [p,c]=dashRows(left,right,{next:right});
+  const r=mergeWindow(p,c,mergeHistory([p]));
+  assert.equal(r.text,right);assert.equal(r.trimmedWords,5);assert.equal(r.boundaryReview,true);
+  assert.deepEqual(r.rawChunks,c.chunks);
+});

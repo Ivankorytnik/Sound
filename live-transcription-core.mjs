@@ -29,6 +29,60 @@ function financialDifference(a,b){
   if((symbolic(a)||symbolic(b))&&signature(a)!==signature(b))return true;
   return key(a)!==key(b)&&(numeric.test(key(a))||numeric.test(key(b))||negation.test(key(a))||negation.test(key(b))||unit.test(key(a))||unit.test(key(b)));
 }
+// Narrow punctuation exception: raw ASCII hyphen and en dash ONLY.
+// Never normalize a mathematical minus, attached sign, list marker, range,
+// numerical/financial context or any other lexical disagreement to this pair.
+const standaloneDashPair=(a,b)=>(a==='-'&&b==='–')||(a==='–'&&b==='-');
+const additionalNumberContext=/^(?:минус|плюс|полтор|половин|четверт|дроб|цел|десяты|соты|тысячны|триллион|квадриллион|двое|трое|четверо|пятеро|шестеро|семеро|восьмеро|девятеро|десятеро|minus|plus|half|quarter|negative|positive)/iu;
+const plainAnchor=t=>t.normalize('NFC').replace(/[.,;!?]+$/u,'');
+function dashAnchor(a,b){
+  const x=plainAnchor(a),y=plainAnchor(b);
+  if(!/^\p{L}+$/u.test(x)||!/^\p{L}+$/u.test(y))return false;
+  if([a,b].some(t=>symbolic(t)||numeric.test(key(t))||unit.test(key(t))||
+    negation.test(key(t))||additionalNumberContext.test(key(t))))return false;
+  // Do not collapse different spellings or capitalization of protected names.
+  return (protectedToken(a)||protectedToken(b))?a.normalize('NFC')===b.normalize('NFC'):x.toLowerCase()===y.toLowerCase();
+}
+function actualBoundaryTokens(row,raw,n,suffix){
+  const text=raw?(row.rawText??row.text):row.text;
+  const chunks=raw?(row.rawChunks||row.chunks):row.chunks;
+  if(!Array.isArray(chunks)||!chunks.length||
+    normalize(chunks.map(s=>s.text).join(' '))!==normalize(text))return null;
+  let last=-Infinity;const all=[];
+  for(const s of chunks){
+    const [a,b]=s.timestamp||[];
+    if(!Number.isFinite(a)||!Number.isFinite(b)||a>=b||a<last||
+      a<row.start/16000-1e-6||b>row.end/16000+1e-6)return null;
+    last=a;
+    for(const word of tokens(s.text))all.push({word,a,b});
+  }
+  if(all.length<n)return null;
+  return suffix?all.slice(-n):all.slice(0,n);
+}
+function dashSeamEvidence(previous,current,tail,prefix,from,to){
+  if(tail.length<5||tail.length!==prefix.length)return false;
+  let at=-1;
+  for(let i=0;i<tail.length;i++){
+    if(standaloneDashPair(tail[i],prefix[i])){
+      if(at!==-1)return false;
+      at=i;
+    }else if(!dashAnchor(tail[i],prefix[i]))return false;
+  }
+  // An interior dash between ordinary multi-letter words only; an isolated
+  // leading/trailing sign or a one-letter variable is not punctuation evidence.
+  if(at<=0||at>=tail.length-1)return false;
+  for(const i of [at-1,at+1]){
+    if(!/^[А-Яа-яЁё]{2,}$/u.test(plainAnchor(tail[i]))||
+      !/^[А-Яа-яЁё]{2,}$/u.test(plainAnchor(prefix[i])))return false;
+  }
+  const left=actualBoundaryTokens(previous,false,tail.length,true);
+  const right=actualBoundaryTokens(current,true,prefix.length,false);
+  // Match the actual committed adjacent suffix, not merely a history suffix
+  // or unrelated overlapping raw segments. Segment times are NOT word times.
+  if(!left||!right)return false;
+  return left.every((l,i)=>l.word===tail[i]&&right[i].word===prefix[i]&&
+    Math.max(from,l.a,right[i].a)<Math.min(to,l.b,right[i].b));
+}
 function historicalCount(left,right){
   for(let n=Math.min(22,left.length,right.length);n>=3;n--){
     let matches=0;
@@ -59,12 +113,14 @@ export function guardedSeam(previous,current,history='',policy='guarded'){
   if(n>=right.length)return unchanged('whole-utterance');
   const tail=left.slice(-n),prefix=right.slice(0,n);
   const mismatches=tail.map((v,i)=>({left:v,right:prefix[i],same:key(v)===key(prefix[i]),close:closeWord(key(v),key(prefix[i]))})).filter(x=>!x.same);
-  if(tail.some((v,i)=>protectedDifference(v,prefix[i])))return unchanged('protected-disagreement');
+  const protectedConflict=tail.some((v,i)=>protectedDifference(v,prefix[i]));
+  const dashReview=protectedConflict&&dashSeamEvidence(previous,current,tail,prefix,start/16000,end/16000);
+  if(protectedConflict&&!dashReview)return unchanged('protected-disagreement');
   const timing=timeEvidence(previous,current,n,start/16000,end/16000);
   if(timing==='contradicted')return unchanged('timing-contradiction');
   if(timing==='unavailable')return unchanged('missing-timing');
   if(policy==='strict'&&mismatches.some(x=>!x.close))return unchanged('non-lexical-disagreement');
-  return {text:right.slice(n).join(' '),removed:n,candidate:n,reason:'accepted',review:mismatches.length>0,timing,rawText:current.rawText??current.text};
+  return {text:right.slice(n).join(' '),removed:n,candidate:n,reason:dashReview?'standalone-dash-review':'accepted',review:dashReview||mismatches.length>0,timing,rawText:current.rawText??current.text};
 }
 
 export function windowSpec(profile) {

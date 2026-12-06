@@ -8,6 +8,9 @@ on:
       - 'tools/prepare-fleurs-expanded.py'
       - 'tools/guarded-seam-candidate*.mjs'
       - 'live-transcription-core.mjs'
+      - 'live-transcription-core.test.mjs'
+      - 'tools/prepare-fleurs-third.py'
+      - 'docs/speechlab-third-manifest-evidence.json'
       - 'live-transcription-mixed-precision.test.mjs'
       - 'live-transcription-session-worker.mjs'
       - 'transcription-*.js'
@@ -54,6 +57,10 @@ jobs:
           BENCH_HOLDOUT=1 node tools/historical-quality-benchmark.mjs
           holdout=$?
           test "$calibration" -eq 0 && test "$holdout" -eq 0
+      - name: Verify frozen third partition and run unchanged quality gate
+        run: |
+          python tools/prepare-fleurs-third.py
+          BENCH_THIRD=1 node tools/historical-quality-benchmark.mjs
       - name: Numerical evidence only
         if: always()
         uses: actions/upload-artifact@v4

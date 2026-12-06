@@ -9,10 +9,20 @@ const git=(cwd)=>execFileSync('git',['-C',cwd,'rev-parse','HEAD'],{encoding:'utf
 const candidate=git(root);
 if(git(root+'/test-results/historical')!==historical)throw new Error('Historical checkout mismatch');
 const sha=x=>createHash('sha256').update(x).digest('hex');
-const holdout=process.env.BENCH_HOLDOUT==='1';
-const manifestPath='test-results/fleurs-ru-expanded/'+(holdout?'holdout-manifest.json':'manifest.json');
+const holdout=process.env.BENCH_HOLDOUT==='1',third=process.env.BENCH_THIRD==='1';
+if(holdout&&third)throw new Error('Conflicting corpus partitions');
+const partition=third?'third':holdout?'holdout':'calibration';
+const manifestPath='test-results/fleurs-ru-expanded/'+(third?'third-manifest.json':holdout?'holdout-manifest.json':'manifest.json');
 const manifestBytes=await readFile(root+'/'+manifestPath),manifest=JSON.parse(manifestBytes);
 if(manifest.revision!=='70bb2e84b976b7e960aa89f1c648e09c59f894dd'||manifest.samples.length!==24)throw new Error('Expanded corpus mismatch');
+if(third){
+  const frozen=JSON.parse(await readFile(root+'/docs/speechlab-third-manifest-evidence.json','utf8'));
+  const expected='2d7f68c92b8037cb2927164978a7008b6723e8e358fb180062aef5ad4d3d0e7c';
+  if(frozen.status!=='READY_NO_INFERENCE'||frozen.manifestSha256!==expected||
+    sha(manifestBytes)!==expected||frozen.samples.length!==24||manifest.partition!=='third'||
+    manifest.samples.some((s,i)=>['file','sha256','referenceSha256','datasetLabel'].some(k=>s[k]!==frozen.samples[i][k])))
+    throw new Error('Frozen third corpus changed; stop before inference');
+}
 if(holdout){
   const prior=JSON.parse(await readFile(root+'/test-results/fleurs-ru-expanded/manifest.json','utf8'));
   const seen=new Set(prior.samples.map(s=>s.referenceSha256)),files=new Set(prior.samples.map(s=>s.file));
@@ -159,17 +169,18 @@ try{
     const diagnostics={rawUnmerged:score(rows.map(r=>r.rawText).join(' '),liveSeconds),legacyAssemblyOnLiveDecodes:score(legacyNormalize(assembled.join(' ')),liveSeconds),legacyWordsRemoved:removed,comparedWindows:seamDiagnostics.filter(r=>r.hasHistoricalProgress).length,matchingHistoricalWindows:seamDiagnostics.filter(r=>r.matchesHistoricalAfterLegacy===true).length,seams:seamDiagnostics,experimentalPolicies:policies};
     return {config,pcmSha256,referenceWords:words(reference).length,durationSeconds:audio.length/16000,
       preparationSeconds:preparation.seconds,baseline:before,live:after,diagnostics,
-      windows:rows.map(r=>({start:r.start/16000,end:r.end/16000,seconds:r.seconds,trimmedWords:r.trimmedWords,needsReview:r.boundaryReview})),
+      windows:rows.map(r=>({start:r.start/16000,end:r.end/16000,seconds:r.seconds,trimmedWords:r.trimmedWords,needsReview:r.boundaryReview,mergeReason:r.mergeReason,mergePolicy:r.mergePolicy})),
       qualityRegression:after.wer>before.wer||after.cer>before.cer,
       scope:'24 concatenated public read-speech clips with 250 ms silence; no natural meetings, overlapping speakers or guaranteed speaker identities. One warm-cache comparison. CER includes normalized spaces.'};
   },{samples:manifest.samples});
-  if(!holdout&&metrics.pcmSha256!=='7fe718c681ad415e670337b855f80ed58fc58e86a9a6ba2640753a3ca307180c')throw new Error('Original calibration PCM changed');
-  const result={candidate,historical,corpusPartition:holdout?'holdout':'calibration',manifestSha256:sha(manifestBytes),corpusRevision:manifest.revision,corpusLicense:manifest.license,
+  if(!third&&!holdout&&metrics.pcmSha256!=='7fe718c681ad415e670337b855f80ed58fc58e86a9a6ba2640753a3ca307180c')throw new Error('Original calibration PCM changed');
+  if(holdout&&metrics.pcmSha256!=='93e3677f0f04d54a60e6a5bd89853683d12465cd10d47df8985560e60b21c2d6')throw new Error('Original holdout PCM changed');
+  const result={candidate,historical,corpusPartition:partition,manifestSha256:sha(manifestBytes),corpusRevision:manifest.revision,corpusLicense:manifest.license,
     sourceHashes:manifest.samples.map(({file,sha256,referenceSha256,datasetLabel})=>({file,sha256,referenceSha256,datasetLabel})),
     browser:browser.version(),node:process.version,platform:process.platform,arch:process.arch,...metrics,
     externalNetwork:{requests:external.length,hosts:[...new Set(external.map(r=>r.host))],uploads:external.filter(r=>r.body||!['GET','HEAD'].includes(r.method)).length}};
   await mkdir(root+'/test-results/metrics',{recursive:true});
-  await writeFile(root+'/test-results/metrics/historical-fleurs-'+(holdout?'holdout':'expanded')+'.json',JSON.stringify(result,null,2)+'\n');
+  await writeFile(root+'/test-results/metrics/historical-fleurs-'+(third?'third':holdout?'holdout':'expanded')+'.json',JSON.stringify(result,null,2)+'\n');
   console.log(JSON.stringify(result,null,2));
   if(result.externalNetwork.uploads)process.exitCode=3;
   else if(result.qualityRegression)process.exitCode=2;
