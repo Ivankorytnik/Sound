@@ -13,14 +13,14 @@ try{
       const c={w,events:[],call(type,data={},transfer=[]){return new Promise((resolve,reject)=>{const requestId=++seq;pending.set(requestId,{resolve,reject});w.postMessage({type,requestId,...data},transfer);});}};
       w.onmessage=({data})=>{if(data.type==='response'){const p=pending.get(data.requestId);pending.delete(data.requestId);data.error?p.reject(new Error(data.error)):p.resolve(data.value);}else c.events.push(data);};return c;
     };
-    window.setup=async(id,verifyRequested=false,model='onnx-community/whisper-base')=>{
+    window.setup=async(id,{verifyRequested=false,model='onnx-community/whisper-base',paused=false}={})=>{
       window.c=makeClient();const ch=new MessageChannel();window.feed=ch.port1;
-      await c.call('init',{session:{id,createdAt:Date.now(),verifyRequested,profile:{model,chunk:8,overlap:2,vad:false,quality:'balanced',cleanup:'off',detailedTimestamps:true},device:'wasm',language:'russian',capturedSamples:0,coveredEnd:0,nextStart:0,captureEnded:false},port:ch.port2,paused:false},[ch.port2]);
+      await c.call('init',{session:{id,createdAt:Date.now(),verifyRequested,profile:{model,chunk:8,overlap:2,vad:false,quality:'balanced',cleanup:'off',detailedTimestamps:true},device:'wasm',language:'russian',capturedSamples:0,coveredEnd:0,nextStart:0,captureEnded:false},port:ch.port2,paused},[ch.port2]);
     };
     window.blocks=(from,count)=>{for(let i=from;i<from+count;i++){const a=new Float32Array(16000).fill(.1);feed.postMessage({type:'block',start:i*16000,buffer:a.buffer},[a.buffer]);}};
   });
   control.fail=true;
-  await page.evaluate(async()=>{await setup('retry',false,'onnx-community/whisper-large-v3-turbo');blocks(0,20);});
+  await page.evaluate(async()=>{await setup('retry',{model:'onnx-community/whisper-large-v3-turbo'});blocks(0,20);});
   await page.waitForFunction(()=>c.events.some(e=>e.type==='recognition-error'&&e.attempts===4));
   await page.waitForFunction(()=>c.events.some(e=>e.type==='status'&&e.session.capturedSamples===320000));
   assert.equal(control.loads.length,4);assert.ok(control.loads.every(x=>x.modelId==='onnx-community/whisper-large-v3-turbo'&&x.device==='wasm'));
@@ -54,19 +54,19 @@ try{
     window.c=makeClient();window.corruption=await c.call('recover',{id:'unfinished'}).then(()=>null,e=>e.message);c.w.terminate();
   });
   assert.match(await page.evaluate(()=>corruption),/checksum/);checks.push('corrupted PCM rejected by SHA-256 during recovery');
-  await page.evaluate(async()=>{await setup('verification',true);blocks(0,10);feed.postMessage({type:'end',samples:160000});});
+  await page.evaluate(async()=>{await setup('verification',{verifyRequested:true});blocks(0,10);feed.postMessage({type:'end',samples:160000});});
   await page.waitForFunction(()=>c.events.some(e=>e.type==='complete'));
   const verified=await page.evaluate(()=>c.call('snapshot'));
   assert.equal(verified.session.verified,true);assert.equal(verified.session.draftResults.length,2);assert.equal(verified.results.length,2);
   assert.equal(await page.evaluate(()=>c.events.filter(e=>e.type==='verification-started').length),1);
   checks.push('optional full second pass retains draft, commits final tail, runs only once');
-  await page.evaluate(async()=>{c.w.terminate();await setup('gap-error');const a=new Float32Array(16000);feed.postMessage({type:'block',start:16000,buffer:a.buffer},[a.buffer]);});
+  await page.evaluate(async()=>{c.w.terminate();await setup('gap-error',{paused:true});const a=new Float32Array(16000);feed.postMessage({type:'block',start:16000,buffer:a.buffer},[a.buffer]);});
   await page.waitForFunction(()=>c.events.some(e=>e.type==='storage-error'));
   const gap=await page.evaluate(()=>c.call('snapshot'));assert.equal(gap.session.capturedSamples,0);assert.match(gap.session.captureError,/gap/);
   checks.push('storage sequence failure does not advance saved checkpoint');
   control.inferenceDelay=600;
   const priorLoads=control.loads.length;
-  await page.evaluate(async()=>{c.w.terminate();await setup('overload',false,'onnx-community/whisper-large-v3-turbo');blocks(0,20);});
+  await page.evaluate(async()=>{c.w.terminate();await setup('overload',{model:'onnx-community/whisper-large-v3-turbo'});blocks(0,20);});
   await page.waitForFunction(()=>c.events.some(e=>e.type==='status'&&e.session.capturedSamples===320000));
   const backlog=await page.evaluate(()=>c.call('snapshot'));
   assert.ok(backlog.session.coveredEnd<backlog.session.capturedSamples);
