@@ -7,6 +7,14 @@
 
 
 
+
+## Восстановление речи — 3/3 диагностических PASS, переход к реализации 06.12.2026
+
+- [Run 47673256546](https://github.com/Ivankorytnik/Sound/actions/runs/47673256546) на SHA `d3fdce5d696c022ad3ed49a4380423b26c8e8892`: все три jobs SUCCESS; фактические decoded logs проверены, 6/6 unit в каждом. Freeze manifest/PCM verified, originalRowsPreserved=true, thresholdPass=true, 0 uploads во всех трёх. Полные числовые доказательства: docs/sl2-preserve-evidence-47673256546.json.
+- Calibration 35,5204% WER / 16,3743% CER без изменения; holdout 34,9421% / 19,0661% без изменения; third historical 42,9612% / 22,6536%, прежний live 44,9029% / 23,9703%, recovery review view 41,0194% / 19,8177%. Один trigger на третьем наборе, уникальный интервал 27–46 с, +29 слов при сохранении исходных 7, дополнительный inference 5,4531 с; итоговый inference 83,6935 с vs 78,2404 с, RTF 0,3264 vs 0,3051. На calibration/holdout ни одного retry. Это экспериментальная текстовая проекция, не продуктовый gate.
+- **Решение: диагностика завершена.** Перенести минимальный append-preserving recovery (а не удаление/подмену целого окна) в product session worker и единый используемый приложением benchmark pipeline. Строго сохранять original primary text/chunks отдельно от recovery, не передавать добавленный текст в историческую склейку; выводить согласованные text/chunks с review. Один bounded retry, закреплённый profile/backend, повторная загрузка PCM из store, атомарный checkpoint, ошибка retry не теряет primary, no recursion. Не менять защиту спорного стыка 69 с (альтернативы сохранены). Точные сегментные интервалы могут пересекаться — не объявлять их word alignment; UI и export должны явно сохранять review. Проверить R01–R10, затем исходные quality gates на новом product SHA; четвёртый запускать только после freeze кандидата. Не создавать новых диагностических фаз.
+- Текущий продукт всё ещё NOT ACCEPTED (LT-05 partial, LT-06 FAIL старого product SHA, LT-07 not admitted). Fourth READY_NO_INFERENCE. Деплой отменён владельцем; не merge/deploy. Бюджет 0. 
+
 ## Восстановление речи — текущий результат и ускоренная проверка 06.12.2026
 
 - [Recovery run 47672440808/job 146154436843](https://github.com/Ivankorytnik/Sound/actions/runs/47672440808/job/146154436843) SUCCESS, SHA `73c398af0c422094bf96bb0ec91655c2f406e091`, numerical evidence docs/sl2-recovery-evidence-146154436843.json, PCM `4210299df8db9e927107581554716e5250cec8fa5737c4b34a2dbd43f7948f84`, 0 uploads. Исторический third WER/CER 42,9612%/22,6536%; текущий 44,9029%/23,9703%; эксперимент 27–50 с 38,5922%/18,2984%, целевой 22-словный клип восстановлен полностью по нормализованному эталону; bounded split 41,0194%/20,3916%, 10 минимальных локальных ошибок. Оба эксперимента ниже исторических порогов, но ни один не является продуктовым исправлением или новой независимой приёмкой.
