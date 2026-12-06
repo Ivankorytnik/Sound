@@ -44,15 +44,15 @@ export async function appendOriginal(db,id,blob){
     return await commitArchive(db,id,index,offset,blob.size,hash,blob.type||part.mime);
   }catch(error){closeOriginalWriter();throw error;}
 }
-async function checkedPart(db,id,index,part){
+async function checkedPart(db,id,index,part,checkpointChunks){
   closeOriginalWriter();
   const file=await (await handle(id,false,index)).getFile();
   if(file.size<part.bytes)throw new Error('Исходное аудио повреждено: файл короче контрольной точки.');
-  const chunks=await listArchiveChunks(db,id,index);
+  const chunks=checkpointChunks??await listArchiveChunks(db,id,index);
   let cursor=part.checksumStart??part.bytes;
   if(!Number.isSafeInteger(cursor)||cursor<0||cursor>part.bytes)throw new Error('Invalid archive checksum range');
   for(const chunk of chunks){
-    if(chunk.offset!==cursor||!Number.isSafeInteger(chunk.size)||chunk.size<=0||chunk.size>64*1048576||cursor+chunk.size>part.bytes)throw new Error('Archive checksum checkpoint gap');
+    if(chunk.id!==id||chunk.index!==index||chunk.offset!==cursor||!Number.isSafeInteger(chunk.size)||chunk.size<=0||chunk.size>64*1048576||cursor+chunk.size>part.bytes)throw new Error('Archive checksum checkpoint gap');
     if(await checksum(await file.slice(cursor,cursor+chunk.size).arrayBuffer())!==chunk.hash)throw new Error('Исходное аудио повреждено: контрольная сумма SHA-256 не совпадает.');
     cursor+=chunk.size;
   }
@@ -73,12 +73,15 @@ export async function verifyOriginals(db,id){
   if(totalBytes!==(s.originalBytes||0))throw new Error('Archive byte total does not match checkpoint');
   return {status:legacyBytes?'legacy-length-only':verifiedBytes?'verified':'empty',verifiedBytes,legacyBytes};
 }
-export async function originalFile(db,id,index){
+export async function originalFile(db,id,index,checkpoint){
   const s=await getSession(db,id);
   index??=s?.archiveIndex||0;
-  const part=s?.archives?.[index]||{bytes:s?.originalBytes,mime:s?.originalMime};
-  if(!part.bytes)throw new Error('Исходное аудио ещё не сохранено.');
-  const file=await checkedPart(db,id,index,part);
+  const current=s?.archives?.[index]??(index===0&&!s?.archives?{index:0,bytes:s?.originalBytes,mime:s?.originalMime}:null);
+  const part=checkpoint?.part??current;
+  if(!part?.bytes)throw new Error('Исходное аудио ещё не сохранено.');
+  if(checkpoint&&(!current||part.index!==index||!Number.isSafeInteger(part.bytes)||part.bytes<=0||part.bytes>current.bytes||!Array.isArray(checkpoint.chunks)))throw new Error('Invalid original export checkpoint');
+  // Use the frozen manifest, not checksums for bytes appended after the JSON snapshot.
+  const file=await checkedPart(db,id,index,part,checkpoint?.chunks);
   // A File backed by OPFS may become unreadable after the next append. Only an
   // explicit download/preview makes this immutable snapshot (never every block).
   return new Blob([await file.slice(0,part.bytes).arrayBuffer()],{type:part.mime});

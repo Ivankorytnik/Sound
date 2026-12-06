@@ -156,7 +156,7 @@
     });
   }
 
-  async function startCapture() {
+  async function startCapture(resumeSessionId=null) {
   if (state.captureStarting || state.captureStopping || state.captureRecorder) return;
   if (state.transcriptionBusy) return showToast('Сначала останови распознавание.', 'error');
   if (state.dictaphoneStarting || state.dictaphoneRecorder) return showToast('Сначала останови диктофон.', 'error');
@@ -248,7 +248,7 @@
     state.captureChunks = [];
     state.captureRecordingError = null;
     const recorder = new MediaRecorder(recordStream, mimeType ? { mimeType } : undefined);
-    await prepareLiveSession(recordStream,recorder);
+    await prepareLiveSession(recordStream,recorder,resumeSessionId);
     state.captureRecorder = recorder;
     recorder.addEventListener('dataavailable', ({ data }) => { if (data?.size && !state.liveSession) state.captureChunks.push(data); });
     recorder.addEventListener('stop', () => { void finishCaptureRecording(); }, { once: true });
@@ -456,7 +456,7 @@
     } finally { els.testMicBtn.disabled = false; }
   }
 
-  async function startDictaphone() {
+  async function startDictaphone(resumeSessionId=null) {
   if (state.dictaphoneStarting || state.dictaphoneStopping || state.dictaphoneRecorder) return;
   if (state.transcriptionBusy) return showToast('Сначала останови распознавание.', 'error');
   if (state.captureStarting || state.captureRecorder) return showToast('Сначала останови захват разговора.', 'error');
@@ -470,7 +470,7 @@
     state.dictaphoneChunks = [];
     state.dictaphoneRecordingError = null;
     const recorder = new MediaRecorder(state.dictaphoneStream, mimeType ? { mimeType } : undefined);
-    await prepareLiveSession(state.dictaphoneStream,recorder);
+    await prepareLiveSession(state.dictaphoneStream,recorder,resumeSessionId);
     state.dictaphoneRecorder = recorder;
     recorder.addEventListener('dataavailable', ({ data }) => { if (data?.size && !state.liveSession) state.dictaphoneChunks.push(data); });
     recorder.addEventListener('stop', () => { void finishDictaphone(); }, { once: true });
@@ -1093,10 +1093,10 @@
     els.autoCaptureToggle.addEventListener('change', updateCaptureModeUI);
     els.manualSourceSelect.addEventListener('change', updateCaptureModeUI);
     els.speakerLabelsToggle.addEventListener('change', () => els.speakerConfig.classList.toggle('hidden', !els.speakerLabelsToggle.checked));
-    els.startCaptureBtn.addEventListener('click', startCapture); els.stopCaptureBtn.addEventListener('click', stopCapture);
+    els.startCaptureBtn.addEventListener('click', () => startCapture()); els.stopCaptureBtn.addEventListener('click', stopCapture);
     els.retryTabCaptureBtn?.addEventListener('click', () => { els.autoCaptureToggle.checked = false; els.manualSourceSelect.value = 'browser'; updateCaptureModeUI(); startCapture(); });
     els.testMicBtn?.addEventListener('click', testMicrophone);
-    els.startDictaphoneBtn.addEventListener('click', startDictaphone); els.stopDictaphoneBtn.addEventListener('click', stopDictaphone);
+    els.startDictaphoneBtn.addEventListener('click', () => startDictaphone()); els.stopDictaphoneBtn.addEventListener('click', stopDictaphone);
     els.fileInput.addEventListener('change', (e) => { selectFile(e.target.files?.[0]); e.target.value = ''; }); els.removeFileBtn.addEventListener('click', clearFile);
     els.transcribeBtn.addEventListener('click', startTranscription); els.copyBtn.addEventListener('click', copyTranscript); els.downloadBtn.addEventListener('click', downloadText);
     els.downloadExcelBtn.addEventListener('click', downloadExcel); els.downloadAudioBtn.addEventListener('click', downloadAudio);
@@ -1140,7 +1140,7 @@
   const liveReady=import('./live-transcription.mjs').then(({install})=>install({
     attach:session=>{state.liveSession=session;},
     duration:seconds=>{state.currentDuration=seconds;els.audioDuration.textContent=formatTime(seconds);},
-    continueCapture:source=>{if(source==='live'){setMode('live');void startCapture();}else{setMode('dictaphone');void startDictaphone();}},
+    continueCapture:(source,sessionId)=>{if(source==='live'){setMode('live');void startCapture(sessionId);}else{setMode('dictaphone');void startDictaphone(sessionId);}},
     restoreEditor:editor=>{
       els.transcript.value=editor.text;machineText=editor.machineText||'';editorDirty=editor.dirty??true;
       state.liveSession.speakers=new Map(editor.speakers??[]);updateWordCount();
@@ -1159,12 +1159,13 @@
     showToast(`Новый режим недоступен: ${error.message}. Для прежнего режима откройте ?live=0.`,'error',8000);
     return {enabled:()=>{if(new URLSearchParams(location.search).get('live')==='0')return false;throw error;}};
   });
-  async function prepareLiveSession(stream,recorder){
+  async function prepareLiveSession(stream,recorder,resumeSessionId){
     const live=await liveReady;
+    if(resumeSessionId&&!live.enabled())throw new Error('Для продолжения сессии выберите параллельный режим или только запись.');
     state.liveSession=null;
     if(!live.enabled()){live.close?.();document.body.dataset.liveIncomplete='false';return;}
     let device='wasm';
     try{if(await navigator.gpu?.requestAdapter())device='webgpu';}catch{}
-    state.liveSession=await live.start(stream,recorder,{...getProfile(),source:state.mode},els.languageSelect.value,device);
+    state.liveSession=await live.start(stream,recorder,{...getProfile(),source:state.mode},els.languageSelect.value,device,resumeSessionId);
   }
 })();

@@ -87,6 +87,21 @@ export async function readWindow(db,id,start,end){
 export async function listResults(db,id){
   return request(db.transaction("results").objectStore("results").getAll(range(id)));
 }
+// All three stores are read in one transaction. No later ASR/archive commit can
+// change the boundary or checksum manifest associated with this export.
+export async function readSnapshot(db,id){
+  const tx=db.transaction(['sessions','results','archiveChunks'],'readonly'),end=done(tx);
+  try{
+    const [session,results,archiveChunks]=await Promise.all([
+      request(tx.objectStore('sessions').get(id)),
+      request(tx.objectStore('results').getAll(range(id))),
+      request(tx.objectStore('archiveChunks').getAll(IDBKeyRange.bound([id,0,0],[id,Number.MAX_SAFE_INTEGER,Number.MAX_SAFE_INTEGER])))
+    ]);
+    await end;
+    if(!session)throw new Error('Session not found');
+    return {session,results,archiveChunks};
+  }catch(e){try{tx.abort();}catch{}await end.catch(()=>{});throw e;}
+}
 export async function commitArchive(db,id,index,offset,size,hash,mime){
   if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(size)||size<=0||size>64*1048576||!/^[a-f0-9]{64}$/.test(hash))throw new Error('Invalid archive checkpoint');
   const tx=db.transaction(['sessions','archiveChunks'],'readwrite',durable),end=done(tx);
@@ -133,12 +148,14 @@ export async function beginVerification(db,id){
     ss.put({...s,draftResults,verifying:true,complete:false,nextStart:0,coveredEnd:0,job:null});await end;
   }catch(e){try{tx.abort();}catch{}await end.catch(()=>{});throw e;}
 }
-export async function exportWav(db,id){
+export async function exportWav(db,id,samples){
   const s=await getSession(db,id);
   if(!s||!s.capturedSamples)throw new Error("No saved audio");
-  const parts=[wavHeader(s.capturedSamples)];
+  samples??=s.capturedSamples;
+  if(!Number.isSafeInteger(samples)||samples<=0||samples>s.capturedSamples)throw new Error('Invalid PCM export checkpoint');
+  const parts=[wavHeader(samples)];
   // Read only the committed snapshot boundary, even if capture continues.
-  for(let start=0;start<s.capturedSamples;start+=16000*25)
-    parts.push(pcm16(await readWindow(db,id,start,Math.min(s.capturedSamples,start+16000*25))));
+  for(let start=0;start<samples;start+=16000*25)
+    parts.push(pcm16(await readWindow(db,id,start,Math.min(samples,start+16000*25))));
   return new Blob(parts,{type:"audio/wav"});
 }

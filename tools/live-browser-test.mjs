@@ -50,6 +50,41 @@ try{
   try{await page.waitForFunction(()=>document.querySelector('#transcript').value.includes('Проверяем'),{},{timeout:35000});}
   catch(e){console.log(await page.locator('#liveSessionStatus').textContent(),errors,network,await page.evaluate(async()=>{const s=await import('./live-transcription-store.mjs');return s.listSessions(await s.openStore());}));throw e;}
   assert.equal(await page.locator('#stopDictaphoneBtn').isVisible(),true);checks.push('text arrives before stop with real capture');
+  // Delay the JSON save while the live writer advances. The exported original
+  // must still match the old JSON length and its per-block SHA-256 manifest.
+  await page.waitForFunction(()=>!!window.SpeechLabFiles?.save);
+  await page.evaluate(()=>{
+    const files=window.SpeechLabFiles;window.exportProbe={files};
+    window.SpeechLabFiles={...files,save:async blob=>{
+      const p=window.exportProbe;
+      if(blob.type==='application/json'){
+        p.snapshot=JSON.parse(await blob.text());
+        await new Promise(resolve=>{p.release=resolve;});
+      }else{
+        const part=p.snapshot.session.archives[0];
+        const valid=await Promise.all(p.snapshot.archiveChunks.map(async chunk=>{
+          const bytes=await blob.slice(chunk.offset,chunk.offset+chunk.size).arrayBuffer();
+          const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(v=>v.toString(16).padStart(2,'0')).join('');
+          return hash===chunk.hash;
+        }));
+        p.audio={size:blob.size,expected:part.bytes,valid:valid.length>0&&valid.every(Boolean)};
+      }
+      return true;
+    }};
+  });
+  await page.click('#liveSaveNow');
+  await page.waitForFunction(()=>!!window.exportProbe.release);
+  await page.waitForFunction(async()=>{
+    const store=await import('./live-transcription-store.mjs'),db=await store.openStore();
+    const frozen=window.exportProbe.snapshot.session;
+    try{const current=await store.getSession(db,frozen.id);return current.originalBytes>frozen.originalBytes&&current.capturedSamples>frozen.capturedSamples;}finally{db.close();}
+  });
+  await page.evaluate(()=>window.exportProbe.release());
+  await page.waitForFunction(()=>!!window.exportProbe.audio);
+  const exported=await page.evaluate(()=>{window.SpeechLabFiles=window.exportProbe.files;return window.exportProbe.audio;});
+  assert.equal(exported.size,exported.expected);assert.equal(exported.valid,true);
+  assert.equal(await page.locator('#stopDictaphoneBtn').isVisible(),true);
+  checks.push('SL2-QA-02: live export matches frozen JSON bytes and hashes while recording continues');
   assert.equal(await page.locator('#meetingSummaryBtn').isDisabled(),true);checks.push('summary blocked for preliminary text');
   await page.click('#segmentsViewBtn');
   await page.locator('.segment-speaker').first().selectOption('Контрольный спикер');
@@ -109,6 +144,49 @@ try{
   await page.click('#textViewBtn');
   assert.match(await page.locator('#transcript').inputValue(),/^ПРАВКА Контрольный спикер:/);
   checks.push('manual speaker assignment and edited text survive streaming, reload and continuation');
+  const snapshotOf=id=>page.evaluate(async id=>{const s=await import('./live-transcription-store.mjs'),db=await s.openStore();try{return await s.readSnapshot(db,id);}finally{db.close();}},id);
+  const sessionList=()=>page.evaluate(async()=>{const s=await import('./live-transcription-store.mjs'),db=await s.openStore();try{return await s.listSessions(db);}finally{db.close();}});
+  const stable=({session:s,results,archiveChunks})=>({id:s.id,source:s.source,capturedSamples:s.capturedSamples,coveredEnd:s.coveredEnd,archives:s.archives,editor:s.editor,results,archiveChunks});
+  const beforeDenied=await snapshotOf(continued.id);
+  await page.evaluate(()=>{window.allowedMic=navigator.mediaDevices.getUserMedia;navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('Denied in test','NotAllowedError');};});
+  await page.click('#liveContinueCapture');
+  await page.waitForFunction(()=>document.querySelector('#dictaphoneStatusText').textContent==='МИКРОФОН НЕДОСТУПЕН'&&!document.querySelector('#startDictaphoneBtn').disabled);
+  await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=window.allowedMic;});
+  await page.click('#startDictaphoneBtn');
+  await page.waitForFunction(()=>document.querySelector('#dictaphoneStatusText').textContent==='ИДЁТ ЗАПИСЬ');
+  await page.waitForTimeout(2200);await page.click('#stopDictaphoneBtn');
+  await page.waitForFunction(()=>document.querySelector('#dictaphoneStatusText').textContent==='ЗАПИСЬ ГОТОВА'&&document.body.dataset.liveIncomplete==='false');
+  const afterDenied=await sessionList();assert.equal(afterDenied.length,2);
+  assert.deepEqual(stable(await snapshotOf(continued.id)),stable(beforeDenied));
+  checks.push('SL2-QA-01: denied microphone continuation cannot attach a later ordinary recording to the old session');
+  // Exercise the other source branch with a synthetic display stream and a
+  // controlled browser cancellation, without accessing any real meeting.
+  await page.click('#liveModeBtn');await page.uncheck('#micToggle');
+  await page.evaluate(()=>{
+    window.allowedDisplay=async()=>{
+      const ctx=new AudioContext(),osc=ctx.createOscillator(),dest=ctx.createMediaStreamDestination();
+      osc.connect(dest);osc.start();await ctx.resume();window.testDisplayAudio=ctx;
+      const canvas=document.createElement('canvas');canvas.width=32;canvas.height=32;
+      canvas.getContext('2d').fillRect(0,0,32,32);window.testDisplayCanvas=canvas;
+      return new MediaStream([...canvas.captureStream(5).getVideoTracks(),...dest.stream.getAudioTracks()]);
+    };
+    navigator.mediaDevices.getDisplayMedia=window.allowedDisplay;
+  });
+  await page.click('#startCaptureBtn');await page.waitForFunction(()=>document.querySelector('#captureStatusText').textContent==='ИДЁТ ЗАПИСЬ');
+  await page.waitForTimeout(2200);await page.click('#stopCaptureBtn');
+  await page.waitForFunction(()=>document.querySelector('#captureStatusText').textContent==='ЗАПИСЬ ГОТОВА'&&document.body.dataset.liveIncomplete==='false');
+  const meeting=(await sessionList()).find(s=>s.source==='live');assert.ok(meeting);
+  const beforeCancelled=await snapshotOf(meeting.id);
+  await page.evaluate(()=>{navigator.mediaDevices.getDisplayMedia=async()=>{throw new DOMException('Cancelled in test','AbortError');};});
+  await page.click('#liveContinueCapture');
+  await page.waitForFunction(()=>document.querySelector('#captureStatusText').textContent==='ВЫБОР ПРЕРВАН'&&!document.querySelector('#startCaptureBtn').disabled);
+  await page.evaluate(()=>{navigator.mediaDevices.getDisplayMedia=window.allowedDisplay;});
+  await page.click('#startCaptureBtn');await page.waitForFunction(()=>document.querySelector('#captureStatusText').textContent==='ИДЁТ ЗАПИСЬ');
+  await page.waitForTimeout(2200);await page.click('#stopCaptureBtn');
+  await page.waitForFunction(()=>document.querySelector('#captureStatusText').textContent==='ЗАПИСЬ ГОТОВА'&&document.body.dataset.liveIncomplete==='false');
+  assert.equal((await sessionList()).length,4);
+  assert.deepEqual(stable(await snapshotOf(meeting.id)),stable(beforeCancelled));
+  checks.push('SL2-QA-01: cancelled display continuation cannot attach the next ordinary meeting to the old session');
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));checks.push('390px layout has no horizontal overflow');
   await mkdir(resolve(root,'test-results'),{recursive:true});await page.screenshot({path:resolve(root,'test-results/live-mobile.png'),fullPage:true});

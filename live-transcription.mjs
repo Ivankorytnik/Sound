@@ -26,7 +26,6 @@ async function saveLocal(blob,name,suffix){
   download(blob,name);
 }
 export function install(hooks){
-  let continuing=false;
   const panel=document.createElement('section');panel.className='live-session-panel';
   panel.innerHTML=`<label>Обработка записи <select id="liveProcessingMode">
     <option value="parallel">Параллельная</option><option value="verify">Параллельная + итоговая перепроверка</option><option value="record">Только запись</option>
@@ -52,7 +51,9 @@ export function install(hooks){
   $('liveSaveNow').onclick=async()=>{try{await active?.save();}catch(e){report(e);}};
   $('liveContinueCapture').onclick=()=>{
     if(!active?.ended||hooks.busy())return;
-    continuing=true;hooks.continueCapture(active.session?.source||'dictaphone');
+    if($('liveProcessingMode').value==='legacy')return report(new Error('Для продолжения сессии выберите параллельный режим или только запись.'));
+    // The intent belongs to this one capture attempt, not to a later ordinary start.
+    hooks.continueCapture(active.session?.source||'dictaphone',active.id);
   };
   async function refresh(){
     const c=client(report);
@@ -72,8 +73,9 @@ export function install(hooks){
   void refresh();
   return {enabled:()=>$('liveProcessingMode').value!=='legacy',
     close(){active?.close();active=null;},
-    async start(stream,recorder,profile,language,device){
-      const resume=continuing&&active?.ended;continuing=false;
+    async start(stream,recorder,profile,language,device,resumeSessionId){
+      const resume=resumeSessionId!=null;
+      if(resume&&(!active?.ended||active.id!==resumeSessionId))throw new Error('Сессия для продолжения изменилась. Выберите её заново.');
       if(!resume){active?.close();active=new Session(hooks);}
       hooks.attach(active);hooks.begin(!resume);
       try{await active.start(stream,recorder,profile,language,device,$('liveProcessingMode').value==='record',$('liveProcessingMode').value==='verify',resume);return active;}
@@ -190,15 +192,17 @@ class Session{
   async save(){
     // Both files contain only committed checkpoints, never pending in-memory data.
     const snapshot=await this.c.call('snapshot');
+    if(!Array.isArray(snapshot.archiveChunks))throw new Error('Несовместимая версия модуля выгрузки. Перезагрузите страницу после завершения записи.');
     await saveLocal(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}),`${this.id}.json`,'_session');
-    const parts=snapshot.session.archives||[{index:0}];let saved=0;const failed=[];
+    const parts=snapshot.session.archives?.length?snapshot.session.archives:[{index:0,bytes:snapshot.session.originalBytes||0,mime:snapshot.session.originalMime}];let saved=0;const failed=[];
     for(const part of parts){
-      const original=await this.c.call('original',{index:part.index}).catch(e=>{failed.push(`часть ${part.index+1}: ${e.message}`);return null;});
+      const checkpoint={part,chunks:snapshot.archiveChunks.filter(chunk=>chunk.index===part.index)};
+      const original=await this.c.call('original',{index:part.index,checkpoint}).catch(e=>{failed.push(`часть ${part.index+1}: ${e.message}`);return null;});
       if(original){await saveLocal(original,`${this.id}-part-${part.index+1}.${original.type.includes('ogg')?'ogg':'webm'}`,`_audio_part_${part.index+1}`);saved++;}
     }
     let salvage='';
     if(!saved||failed.length){
-      try{download(await this.c.call('wav'),`${this.id}-recognition-16k.wav`);salvage='Отдельно выгружен PCM для распознавания; он не заменяет оригинал.';}
+      try{download(await this.c.call('wav',{samples:snapshot.session.capturedSamples}),`${this.id}-recognition-16k.wav`);salvage='Отдельно выгружен PCM для распознавания; он не заменяет оригинал.';}
       catch(e){salvage=`PCM тоже недоступен: ${e.message}`;}
     }
     if(failed.length)throw new Error(`Исходное аудио выгружено не полностью (${saved}/${parts.length}). ${failed.join('; ')}. ${salvage}`);

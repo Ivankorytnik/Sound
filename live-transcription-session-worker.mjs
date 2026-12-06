@@ -135,7 +135,7 @@ async function command(m){
   }
   if(m.type==='original'){
     // Export must finish taking its snapshot before the next append modifies OPFS.
-    const snapshot=originalWrites.catch(()=>{}).then(()=>originalFile(db,id,m.index));
+    const snapshot=originalWrites.catch(()=>{}).then(()=>originalFile(db,id,m.index,m.checkpoint));
     originalWrites=snapshot.then(()=>{},()=>{});return snapshot;
   }
   if(m.type==='continue'){
@@ -161,8 +161,8 @@ async function command(m){
     if(pumping)throw new Error('Предыдущая обработка ещё выполняется.');
     await store.beginVerification(db,id);paused=false;send('verification-started');void pump();return status();
   }
-  if(m.type==='wav'){await writes;return store.exportWav(db,id);}
-  if(m.type==='snapshot'){await writes;return {session:await store.getSession(db,id),results:await store.listResults(db,id)};}
+  if(m.type==='wav'){await writes;return store.exportWav(db,id,m.samples);}
+  if(m.type==='snapshot'){await writes;return store.readSnapshot(db,id);}
   if(m.type==='pause'){paused=true;return status();}
   if(m.type==='resume'){
     paused=false;await store.updateSession(db,id,{job:null,lastError:null});void pump();return status();
