@@ -225,13 +225,18 @@ test('Whole utterance wholly inside the shared audio is a second decode: removed
   const d={...b,chunks:[{text,timestamp:[28,49]}]};
   assert.equal(mergeWindow(a,d,mergeHistory([a])).text,text);
 });
-test('Contained second decode with a capitalization/name variant keeps the committed reading and flags review',()=>{
+test('Contained second decode with a one-sided capitalized variant (possible name) keeps both readings',()=>{
   const left='В то время как Латынзе часто используется в религиозных церемониях.';
   const right='в то время как латынь зачастую используется в религиозных церемониях.';
   const a={start:46*16000,end:73*16000,text:left,precision:'segment',chunks:[{text:left,timestamp:[69,73]}]};
   const b={start:69*16000,end:96*16000,text:right+' На прошлой неделе',precision:'segment',chunks:[{text:right,timestamp:[69,73]},{text:'На прошлой неделе',timestamp:[76,80]}]};
   const r=mergeWindow(a,b,mergeHistory([a]));
-  assert.equal(r.text,'На прошлой неделе');assert.equal(r.boundaryReview,true);assert.equal(r.rawText,b.text);
+  assert.equal(r.text,b.text);assert.equal(r.boundaryReview,true);assert.equal(r.rawText,b.text);
+  // A pure case variant of the same word is still a second decode.
+  const l2='в то время как латынь часто используется в религиозных церемониях.';
+  const a2={...a,text:l2,chunks:[{text:l2,timestamp:[69,73]}]};
+  const b2={...b,text:'В'+right.slice(1)+' На прошлой неделе'};b2.chunks=[{text:'В'+right.slice(1),timestamp:[69,73]},b.chunks[1]];
+  assert.equal(mergeWindow(a2,b2,mergeHistory([a2])).text,'На прошлой неделе');
   // The same disagreement extending past the shared audio stays.
   const c={...b,chunks:[{text:right,timestamp:[69,76]},{text:'На прошлой неделе',timestamp:[76,80]}]};
   assert.equal(mergeWindow(a,c,mergeHistory([a])).text,c.text);
@@ -304,4 +309,20 @@ test('QA CX7/CX8: two different names in the same audio keep both readings',()=>
     const [a,b]=qaRows(l,[22,27],r,[23,27],'далее');
     assert.equal(mergeWindow(a,b,mergeHistory([a])).text,b.text,l+' / '+r);
   }
+});
+
+test('QA CX9-CX13 and CX1b: names at any position or on one side, comparisons, weekdays, and genuine repeats past the overlap are kept',()=>{
+  for(const [l,r] of [['Саша подписала договор в понедельник утром','Маша подписала договор в понедельник утром'],
+    ['мы встретились с вашей командой вчера вечером','мы встретились с Машей командой вчера вечером'],
+    ['подписали договор. Саша приедет завтра утром','подписали договор. Маша приедет завтра утром'],
+    ['цена выросла на 5 процентов больше чем','цена выросла на 5 процентов меньше чем'],
+    ['встречу перенесли на среду после обеда','встречу перенесли на четверг после обеда']]){
+    const [a,b]=qaRows(l,[22,27],r,[23,27],'далее');
+    // The differing word of the incoming reading must stay visible.
+    const word=r.split(' ').find((w,i)=>w!==l.split(' ')[i]);
+    assert.ok(mergeWindow(a,b,mergeHistory([a])).text.split(' ').includes(word),l+' / '+r);
+  }
+  const p='повторяю номер договора сорок два дробь семь от первого марта прошу записать';
+  const [a,b]=qaRows(p,[5,23.5],p,[23,35],'и подписать');
+  assert.equal(mergeWindow(a,b,mergeHistory([a])).text,b.text);
 });

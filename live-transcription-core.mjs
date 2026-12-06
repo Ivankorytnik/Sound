@@ -111,8 +111,9 @@ function timeEvidence(previous,current,n,overlapStart,overlapEnd){
 // Numbers, amounts, units, signs and negations must agree IN ORDER; two
 // different capitalized names keep both readings. Raw alternative and review
 // flag are retained for every removal.
-const CONTAINED_TOLERANCE=1;
-const strictCritical=t=>symbolic(t)||numeric.test(key(t))||unit.test(key(t))||additionalNumberContext.test(key(t));
+const CONTAINED_TOLERANCE=0.5,SAME_SOUND_SLACK=2.5;
+const comparative=/^(?:больш|меньш|выше|ниже|более|менее|дороже|дешевле|раньше|позже|понедельник|вторник|сред[аеуы]|четверг|пятниц|суббот|воскресен|вчера|сегодня|завтра|more|less|higher|lower|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/iu;
+const strictCritical=t=>symbolic(t)||numeric.test(key(t))||unit.test(key(t))||additionalNumberContext.test(key(t))||comparative.test(key(t));
 const strongNegation=/^(?:не|нет|ни|без|нельзя|никогда|ничего|ничто|никто|нигде|никак|нисколько|not|no|never|without|cannot|nothing|nobody|none)$/iu;
 // Ordered meaning signature. A standalone negation carries the next word, a
 // "не-" prefixed word is itself, so "неподгласно" equals "не подгласно".
@@ -127,16 +128,13 @@ function criticalSequence(list){
   return out.join('|');
 }
 const sameCritical=(a,b)=>criticalSequence(a)===criticalSequence(b);
-// Non-initial capitalized words are name candidates. Two different names on
-// both sides is a conflict; a one-sided capitalization/garble variant is not.
-function names(list){
-  const out=[];
-  for(let i=1;i<list.length;i++)if(/^[«"'(]*[А-ЯЁA-Z]/u.test(list[i])&&!/[.!?…]$/u.test(list[i-1]))out.push(key(list[i]));
-  return out;
-}
+// Any capitalized word (also sentence-initial) on either side whose word key
+// does not occur on the other side is a possible name: keep both readings.
+// "В"/"в" case variants of the same word are not a conflict.
 function nameConflict(a,b){
-  const x=names(a),y=names(b);
-  return x.some(n=>!y.includes(n))&&y.some(n=>!x.includes(n));
+  const ka=new Set(a.map(key)),kb=new Set(b.map(key));
+  const cap=t=>/^[«"'(]*[А-ЯЁA-Z]/u.test(t);
+  return a.some(t=>cap(t)&&!kb.has(key(t)))||b.some(t=>cap(t)&&!ka.has(key(t)));
 }
 function segmentTokens(row,raw){
   const text=raw?(row.rawText??row.text):row.text;
@@ -233,6 +231,19 @@ export function guardedSeam(previous,current,history='',policy='guarded'){
   // Signed/negating words outside the protected token list (минус/плюс,
   // никогда/ничего) must also agree in order before any removal.
   if(!dashReview&&!sameCritical(tail,prefix))return unchanged('protected-disagreement');
+  if(!dashReview&&nameConflict(tail,prefix))return unchanged('protected-disagreement');
+  // The incoming copy must fit inside the shared audio on this path too: a
+  // copy running past it is a genuine repetition (QA CX1b).
+  // Both copies describe the same sound, so their end times must agree within
+  // Whisper's segment-timestamp jitter (observed up to ~2.2 s, integer-rounded).
+  if(current.precision==='segment'&&previous.precision==='segment'){
+    const rt=segmentTokens(current,true),lt=segmentTokens(previous,false);
+    if(rt&&lt&&rt.length>=n&&lt.length>=n){
+      // Checked where the copy's end is known: it ends at a segment boundary.
+      const last=rt[n-1];
+      if(last.i===last.count-1&&last.b>lt.at(-1).b+SAME_SOUND_SLACK)return unchanged('copy-exceeds-overlap');
+    }
+  }
   return {text:right.slice(n).join(' '),removed:n,candidate:n,reason:dashReview?'standalone-dash-review':'accepted',review:dashReview||mismatches.length>0,timing,rawText:current.rawText??current.text};
 }
 
