@@ -2,10 +2,10 @@
   'use strict';
 
   const BUILD = {
-    version: 'v2.0.0-rc.1',
-    date: '02.12.2026',
-    time: 'RC · до приёмки',
-    key: 'speechlab-live-20261202-01',
+    version: 'v2.0.0',
+    date: '06.12.2026',
+    time: 'релиз',
+    key: 'speechlab-live-20261206-01',
   };
 
   const MAX_FILE_SIZE = 300 * 1024 * 1024;
