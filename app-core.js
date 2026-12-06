@@ -157,6 +157,7 @@
   }
 
   async function startCapture(resumeSessionId=null) {
+  if (state.liveSession?.saving) return showToast('Заверши сохранение сессии.', 'error');
   if (state.captureStarting || state.captureStopping || state.captureRecorder) return;
   if (state.transcriptionBusy) return showToast('Сначала останови распознавание.', 'error');
   if (state.dictaphoneStarting || state.dictaphoneRecorder) return showToast('Сначала останови диктофон.', 'error');
@@ -441,6 +442,7 @@
   setCaptureStatus(hadError ? 'warning' : 'idle', hadError ? 'ЗАПИСЬ ПРЕРВАНА · АУДИО СОХРАНЕНО' : 'ЗАПИСЬ ГОТОВА');
   if (hadError) showToast('Запись прервалась. Доступную часть можно скачать.', 'error', 5200);
   else if (!live && els.autoTranscribeToggle.checked) await startTranscription();
+  if(live?.complete)void live.autoSave();
 }
 
   async function testMicrophone() {
@@ -457,6 +459,7 @@
   }
 
   async function startDictaphone(resumeSessionId=null) {
+  if (state.liveSession?.saving) return showToast('Заверши сохранение сессии.', 'error');
   if (state.dictaphoneStarting || state.dictaphoneStopping || state.dictaphoneRecorder) return;
   if (state.transcriptionBusy) return showToast('Сначала останови распознавание.', 'error');
   if (state.captureStarting || state.captureRecorder) return showToast('Сначала останови захват разговора.', 'error');
@@ -549,6 +552,7 @@
   }
   if (hadError) showToast('Запись прервалась. Доступную часть можно скачать.', 'error', 5200);
   else if (!live && els.dictaphoneAutoTranscribeToggle.checked) await startTranscription();
+  if(live?.complete)void live.autoSave();
 }
 
   function looksLikeMedia(file) {
@@ -563,7 +567,7 @@
 }
 
   function selectFile(file, options = {}) {
-  if (state.transcriptionBusy && !options.live) {
+  if ((state.transcriptionBusy || state.liveSession?.saving) && !options.live) {
     showToast('Сначала останови распознавание, затем выбери другой файл.', 'error', 4500);
     return false;
   }
@@ -577,7 +581,7 @@
   if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
   els.audioPreview.pause();
   state.selectedFile = file;
-  window.SpeechLabFiles?.setSource(file, !!options.recorded);
+  if(!options.live)window.SpeechLabFiles?.setSource(file, !!options.recorded);
   state.recordedBlob = options.recorded ? file : null;
   state.currentDuration = Number.isFinite(options.duration) ? options.duration : 0;
   if(!options.live)resetResult();
@@ -594,13 +598,12 @@
   els.audioPreview.classList.remove('hidden');
   els.audioPreview.load();
   if (!options.keepMode && state.mode !== 'file') setMode('file');
-  if(options.live&&state.liveSession?.complete)void window.SpeechLabFiles?.saveMeeting();
   updateEngineHint();
   return true;
 }
 
   function clearFile() {
-  if (state.transcriptionBusy) return;
+  if (state.transcriptionBusy || state.liveSession?.saving) return;
   state.liveSession?.close();state.liveSession=null;document.body.dataset.liveIncomplete='false';
   state.selectedFile = null; window.SpeechLabFiles?.setSource(null);
   state.recordedBlob = null;
@@ -1145,13 +1148,13 @@
       els.transcript.value=editor.text;machineText=editor.machineText||'';editorDirty=editor.dirty??true;
       state.liveSession.speakers=new Map(editor.speakers??[]);updateWordCount();
     },
-    busy:()=>state.transcriptionBusy||!!state.captureRecorder||!!state.dictaphoneRecorder,
+    busy:()=>state.transcriptionBusy||!!state.captureRecorder||!!state.dictaphoneRecorder||!!state.liveSession?.saving,
     begin:(reset=true)=>{if(reset)resetResult();document.body.dataset.liveIncomplete='true';setTranscriptionBusy(true);},
     end:()=>setTranscriptionBusy(false),
     result:(output,complete)=>{
       document.body.dataset.liveIncomplete=complete?'false':'true';
       renderResult(output);
-      if(complete){setProgress(100,'ГОТОВО','Все сохранённые фрагменты обработаны.');if(state.liveSession?.ended)void window.SpeechLabFiles?.saveMeeting();}
+      if(complete){setProgress(100,'ГОТОВО','Все сохранённые фрагменты обработаны.');if(state.liveSession?.ended)void state.liveSession.autoSave();}
     },
     audio:(blob,duration)=>{selectFile(new File([blob],`recovered_${timestampForFile()}.${blob.type.includes('ogg')?'ogg':'webm'}`,{type:blob.type}),{live:true,recorded:true,keepMode:true,duration});},
     engine:event=>{els.engineHint.textContent=`${event.modelId} · ${event.device} · модель закреплена на всю сессию`;},
@@ -1163,7 +1166,7 @@
     const live=await liveReady;
     if(resumeSessionId&&!live.enabled())throw new Error('Для продолжения сессии выберите параллельный режим или только запись.');
     state.liveSession=null;
-    if(!live.enabled()){live.close?.();document.body.dataset.liveIncomplete='false';return;}
+    if(!live.enabled()){live.close?.();window.SpeechLabFiles?.setSource(null);document.body.dataset.liveIncomplete='false';return;}
     let device='wasm';
     try{if(await navigator.gpu?.requestAdapter())device='webgpu';}catch{}
     state.liveSession=await live.start(stream,recorder,{...getProfile(),source:state.mode},els.languageSelect.value,device,resumeSessionId);

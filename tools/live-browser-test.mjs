@@ -33,6 +33,7 @@ try{
     self.onmessage=({data})=>setTimeout(()=>postMessage({type:'response',id:data.id,output:data.type==='load'?null:{text:'Проверяем запись встречи и сохранение результатов.',chunks:[{text:'Проверяем запись встречи и сохранение результатов.',timestamp:[0,new Float32Array(data.audioBuffer).length/16000]}]}}),30);
   `}));
   await context.route('https://**',route=>{network.push(route.request().url());return route.abort();});
+  await context.addInitScript(()=>{window.showDirectoryPicker=async()=> (await navigator.storage.getDirectory()).getDirectoryHandle('qa-session-exports',{create:true});});
   const page=await context.newPage();page.on('pageerror',e=>errors.push(String(e)));
   await page.goto('http://127.0.0.1:8769');await page.waitForSelector('#liveProcessingMode');
   assert.equal(await page.locator('#liveProcessingMode').inputValue(),'parallel');checks.push('parallel default');
@@ -187,6 +188,67 @@ try{
   assert.equal((await sessionList()).length,4);
   assert.deepEqual(stable(await snapshotOf(meeting.id)),stable(beforeCancelled));
   checks.push('SL2-QA-01: cancelled display continuation cannot attach the next ordinary meeting to the old session');
+  // Real browser filesystem handles, backed by an isolated test OPFS root.
+  const chooseFolder=async()=>{
+    await page.waitForSelector('#chooseSaveFolderBtn');
+    await page.locator('#chooseSaveFolderBtn').evaluate(b=>b.click());
+    await page.waitForFunction(()=>document.querySelector('#chooseSaveFolderBtn').textContent.includes('СМЕНИТЬ'));
+  };
+  const exportFiles=async id=>page.evaluate(async id=>{
+    const root=await (await navigator.storage.getDirectory()).getDirectoryHandle('qa-session-exports');
+    for await(const [name,dir] of root.entries()){
+      if(dir.kind!=='directory')continue;
+      let marker;try{marker=JSON.parse(await (await (await dir.getFileHandle('.speechlab-session.json')).getFile()).text());}catch{continue;}
+      if(marker.sessionId!==id)continue;
+      const files=[];
+      for await(const [filename,handle] of dir.entries()){
+        if(handle.kind!=='file')continue;
+        const blob=await handle.getFile(),bytes=await blob.arrayBuffer();
+        const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(v=>v.toString(16).padStart(2,'0')).join('');
+        files.push({name:filename,size:blob.size,hash,text:filename.endsWith('.txt')?await blob.text():null});
+      }
+      return {name,files:files.sort((a,b)=>a.name.localeCompare(b.name))};
+    }
+    return null;
+  },id);
+  // The newest meeting is finished. Choosing a folder triggers its automatic export.
+  const last=(await sessionList()).sort((a,b)=>b.createdAt-a.createdAt)[0];
+  await chooseFolder();
+  await page.waitForFunction(()=>document.querySelector('#saveFolderStatus').textContent.includes('Сохранены все части'));
+  const lastExport=await exportFiles(last.id);assert.ok(lastExport.files.some(f=>f.name.endsWith('.txt')));
+  // New active recording must never export into the old meeting folder.
+  await page.click('#dictaphoneModeBtn');await page.click('#startDictaphoneBtn');
+  await page.waitForFunction(async()=>{
+    const s=await import('./live-transcription-store.mjs'),db=await s.openStore();
+    try{return (await s.listSessions(db)).some(row=>!row.captureEnded&&row.originalBytes>0);}finally{db.close();}
+  });
+  const activeId=(await sessionList()).find(s=>!s.captureEnded).id;
+  await page.click('#liveSaveNow');
+  await page.waitForFunction(()=>document.querySelector('#saveFolderStatus').textContent.includes('_audio_part_1'));
+  const activeExport=await exportFiles(activeId);assert.ok(activeExport);assert.notEqual(activeExport.name,lastExport.name);
+  assert.deepEqual(await exportFiles(last.id),lastExport);
+  await page.click('#stopDictaphoneBtn');
+  await page.waitForFunction(()=>document.querySelector('#dictaphoneStatusText').textContent==='ЗАПИСЬ ГОТОВА'&&document.body.dataset.liveIncomplete==='false'&&document.querySelector('#saveFolderStatus').textContent.includes('Сохранены все части'));
+  checks.push('SL2-QA-03: active export uses the new session folder and leaves old meeting unchanged');
+  // Recover the previously continued meeting with two parts, then select the same
+  // folder again. A repeated recovery must find its marker and not duplicate audio.
+  await page.reload();await page.waitForSelector('#liveRecoveryList button',{state:'attached'});
+  await page.locator('.live-session-panel details').evaluate(e=>e.open=true);
+  // List is sorted by createdAt descending; original continued session is oldest.
+  await page.locator('#liveRecoveryList button').last().click();
+  await page.waitForFunction(()=>document.body.dataset.liveIncomplete==='false'&&document.querySelector('#liveContinueCapture').disabled===false);
+  await chooseFolder();
+  await page.waitForFunction(()=>document.querySelector('#saveFolderStatus').textContent.includes('Сохранены все части аудио (2)'));
+  const firstExport=await exportFiles(continued.id);assert.ok(firstExport);
+  const audioFiles=firstExport.files.filter(f=>/_audio_part_\d+\.(webm|ogg|m4a)$/.test(f.name));assert.equal(audioFiles.length,2);
+  for(const part of continued.archives){const file=audioFiles.find(f=>f.name.includes('_audio_part_'+(part.index+1)+'.'));assert.equal(file?.size,part.bytes);}
+  assert.ok(firstExport.files.some(f=>f.name.endsWith('.txt')&&f.text.startsWith('ПРАВКА')));
+  await page.reload();await page.waitForSelector('#liveRecoveryList button',{state:'attached'});await page.locator('.live-session-panel details').evaluate(e=>e.open=true);await page.locator('#liveRecoveryList button').last().click();
+  await page.waitForFunction(()=>document.body.dataset.liveIncomplete==='false'&&document.querySelector('#liveContinueCapture').disabled===false);
+  await chooseFolder();await page.waitForFunction(()=>document.querySelector('#saveFolderStatus').textContent.includes('Сохранены все части аудио (2)'));
+  const repeated=await exportFiles(continued.id);assert.equal(repeated.name,firstExport.name);
+  assert.deepEqual(repeated.files.filter(f=>/_audio_part_\d+.*\.(webm|ogg|m4a)$/.test(f.name)),audioFiles);
+  checks.push('SL2-QA-03: all original parts and final text saved after recovery; repeated export reuses session folder and exact audio files');
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));checks.push('390px layout has no horizontal overflow');
   await mkdir(resolve(root,'test-results'),{recursive:true});await page.screenshot({path:resolve(root,'test-results/live-mobile.png'),fullPage:true});

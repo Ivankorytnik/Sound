@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import tarfile
+import unicodedata
 import urllib.request
 
 REVISION = "70bb2e84b976b7e960aa89f1c648e09c59f894dd"
@@ -30,17 +31,29 @@ def main():
         raise ValueError("Unexpected metadata size")
     rows = {}
     groups = collections.defaultdict(list)
+    excluded = collections.Counter()
     for line in metadata.decode("utf-8").splitlines():
         row = line.split("\t")
         if len(row) != 7 or not re.fullmatch(r"[0-9]+\.wav", row[1]):
+            excluded["invalid_shape"] += 1
             continue
-        if not row[3].strip() or re.sub(r"[ |]", "", row[4]) != row[3].replace(" ", ""):
-            raise ValueError("Unexpected FLEURS transcription columns")
+        label = row[6].strip().lower()
+        if label not in {"male", "female"}:
+            excluded["other_label"] += 1
+            continue
+        reference = unicodedata.normalize("NFC", row[3])
+        graphemes = unicodedata.normalize("NFC", row[4])
+        if not reference.strip() or re.sub(r"[\s|]", "", graphemes) != re.sub(r"\s", "", reference):
+            excluded["reference_graphemes_mismatch"] += 1
+            continue
         if row[1] in rows:
-            raise ValueError("Duplicate audio filename")
+            excluded["duplicate_filename"] += 1
+            continue
+        row[6] = label
         rows[row[1]] = row
-        groups[row[6].strip()].append(row[1])
-    if len(groups) != 2 or not all(groups) or any(len(v) < PER_LABEL for v in groups.values()):
+        groups[label].append(row[1])
+    print(json.dumps({"eligible_by_label": {k: len(v) for k, v in groups.items()}, "excluded": dict(excluded)}))
+    if set(groups) != {"male", "female"} or any(len(v) < PER_LABEL for v in groups.values()):
         raise ValueError("Cannot establish two balanced dataset label groups")
     names = []
     used_texts = set()
@@ -92,6 +105,8 @@ def main():
         "license": "CC-BY-4.0",
         "selection": "24 unique transcripts, 12 per dataset label, sorted filename within each label, alternating labels",
         "metadataSha256": sha(metadata),
+        "excludedRows": dict(excluded),
+        "eligibleByLabel": {k: len(v) for k, v in groups.items()},
         "samples": [samples[name] for name in names],
     }
     (DEST / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

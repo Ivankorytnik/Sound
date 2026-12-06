@@ -21,10 +21,12 @@ function client(onEvent){
 }
 function output(rows){return {text:rows.map(r=>r.text).filter(Boolean).join(' '),chunks:rows.flatMap(r=>r.chunks)};}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
-async function saveLocal(blob,name,suffix){
-  if(window.SpeechLabFiles?.save)return window.SpeechLabFiles.save(blob,name,{suffix});
+async function saveLocal(blob,name,suffix,destination,automatic){
+  if(window.SpeechLabFiles?.save)return window.SpeechLabFiles.save(blob,name,{suffix,destination,automatic});
+  if(automatic)throw new Error('Модуль сохранения папки недоступен');
   download(blob,name);
 }
+function audioExt(mime){return mime?.includes('ogg')?'ogg':mime?.includes('mp4')?'m4a':'webm';}
 export function install(hooks){
   const panel=document.createElement('section');panel.className='live-session-panel';
   panel.innerHTML=`<label>Обработка записи <select id="liveProcessingMode">
@@ -134,6 +136,7 @@ class Session{
       this.session=await this.c.call('init',{session:{id:this.id,createdAt:Date.now(),profile,language,device,source:profile.source,
         capturedSamples:0,coveredEnd:0,nextStart:0,captureEnded:false,complete:false,verifyRequested},paused,port:channel.port2},[channel.port2]);
     }
+    this.activateFolder();
     recorder.addEventListener('dataavailable',({data})=>{
       if(data.size){
         this.pendingArchiveBytes=(this.pendingArchiveBytes||0)+data.size;
@@ -168,6 +171,7 @@ class Session{
   }
   async recover(id){
     this.id=id;await this.c.call('recover',{id});this.ended=true;
+    this.activateFolder();
     this.complete=!!this.session.complete;this.verifying=!!this.session.verifying;
     $('liveRecognitionPause').disabled=this.complete;
     const blob=await this.c.call('original').catch(()=>null);
@@ -189,23 +193,44 @@ class Session{
     if(this.recorder.state==='recording'){this.recorder.pause();this.node.port.postMessage({type:'pause'});$('liveRecordPause').textContent='Продолжить запись';this.log({type:'capture-paused'});}
     else if(this.recorder.state==='paused'){this.recorder.resume();this.node.port.postMessage({type:'resume'});$('liveRecordPause').textContent='Пауза записи';this.log({type:'capture-unpaused'});}
   }
-  async save(){
-    // Both files contain only committed checkpoints, never pending in-memory data.
+  activateFolder(){window.SpeechLabFiles?.setLiveSession?.(this.session,()=>this.autoSave());}
+  async autoSave(){
+    if(!this.ended||!this.complete||this.closed)return false;
+    try{return await this.save(true);}catch(e){window.SpeechLabFiles?.reportLive?.(this.session,`Не удалось полностью сохранить встречу: ${e.message}`,true);return false;}
+  }
+  save(automatic=false){
+    // Capture the source context, selected root and text before any asynchronous writes.
+    const text=$('transcript').value.trim();
+    const destination=window.SpeechLabFiles?.prepareLiveExport?.(this.session,text);
+    if(automatic&&!destination?.root)return Promise.resolve(false);
+    this.saving=true;
+    const task=(this.saveTail||Promise.resolve()).catch(()=>{}).then(()=>this.saveCheckpoint(automatic,destination,text));
+    this.saveTail=task;
+    return task.finally(()=>{if(this.saveTail===task)this.saving=false;});
+  }
+  async saveCheckpoint(automatic,destination,text){
     const snapshot=await this.c.call('snapshot');
     if(!Array.isArray(snapshot.archiveChunks))throw new Error('Несовместимая версия модуля выгрузки. Перезагрузите страницу после завершения записи.');
-    await saveLocal(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}),`${this.id}.json`,'_session');
+    if(automatic&&!snapshot.session.complete)return false;
+    await saveLocal(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}),`${this.id}.json`,'_session',destination,automatic);
     const parts=snapshot.session.archives?.length?snapshot.session.archives:[{index:0,bytes:snapshot.session.originalBytes||0,mime:snapshot.session.originalMime}];let saved=0;const failed=[];
     for(const part of parts){
       const checkpoint={part,chunks:snapshot.archiveChunks.filter(chunk=>chunk.index===part.index)};
-      const original=await this.c.call('original',{index:part.index,checkpoint}).catch(e=>{failed.push(`часть ${part.index+1}: ${e.message}`);return null;});
-      if(original){await saveLocal(original,`${this.id}-part-${part.index+1}.${original.type.includes('ogg')?'ogg':'webm'}`,`_audio_part_${part.index+1}`);saved++;}
+      try{
+        const original=await this.c.call('original',{index:part.index,checkpoint});
+        await saveLocal(original,`${this.id}-part-${part.index+1}.${audioExt(original.type)}`,`_audio_part_${part.index+1}`,destination,automatic);saved++;
+      }catch(e){failed.push(`часть ${part.index+1}: ${e.message}`);}
     }
+    if(snapshot.session.complete&&text)await saveLocal(new Blob([text],{type:'text/plain;charset=utf-8'}),`${this.id}.txt`,'',destination,automatic);
     let salvage='';
-    if(!saved||failed.length){
+    if(!automatic&&(!saved||failed.length)){
       try{download(await this.c.call('wav',{samples:snapshot.session.capturedSamples}),`${this.id}-recognition-16k.wav`);salvage='Отдельно выгружен PCM для распознавания; он не заменяет оригинал.';}
       catch(e){salvage=`PCM тоже недоступен: ${e.message}`;}
     }
-    if(failed.length)throw new Error(`Исходное аудио выгружено не полностью (${saved}/${parts.length}). ${failed.join('; ')}. ${salvage}`);
+    if(failed.length||!saved)throw new Error(`Исходное аудио выгружено не полностью (${saved}/${parts.length}). ${failed.join('; ')}. ${salvage}`);
+    if(automatic&&(snapshot.session.captureError||snapshot.session.archiveError))throw new Error('Сохранены только подтверждённые части; сессия содержит предупреждение о захвате или архиве.');
+    if(automatic)window.SpeechLabFiles?.reportLive?.(snapshot.session,`Сохранены все части аудио (${saved}), стенограмма и контрольная точка`);
+    return true;
   }
   log(event){void this.c.call('event',{event}).catch(e=>{this.event({type:'storage-error',message:e.message});});}
   saveEditor(editor){return this.c.call('edit',{editor});}
