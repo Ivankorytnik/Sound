@@ -5,6 +5,12 @@
 
 
 
+
+## Восстановление пропущенной речи — focused ablation 06.12.2026
+
+- Входной HEAD 705c70489cced760d852530737db5879ddd1fb11; предыдущая диагностика Vosk завершена, не повторялась. Диагностический SHA `73c398af0c422094bf96bb0ec91655c2f406e091`, новый tools/sl2-recovery-probe.mjs и изолированный workflow sl2-recovery-evidence.yml. Проверяется точное воспроизведение третьего PCM, всех 11 исходных окон и прежних live WER/CER; затем сравниваются только два заранее заданных режима: 27–50 с без перекрытия (только диагностическая чувствительность, не безопасный кандидат) и 23–38.5 + 34.5–50 с с 4-секундным перекрытием. Остальные декоды неизменны, сборка штатным mergeWindow, исходные исторические WER/CER gates не менялись. Измеряется также локальное покрытие эталонного 22-словного клипа, дополнительные секунды, причины склейки и review. No raw text/audio artifact; no fourth inference.
+- CI на момент проверки: [{"id":47672440808,"status":"in_progress","conclusion":null}]. Сохранённый probe blob a9981659258ab9df2e38526a77647e8bf720aaad; syntax/inference ещё не подтверждены фактическим журналом. Не считать абляцию продуктовым патчем. Продуктовый core не менялся, LT-05 partial, LT-06 FAIL, LT-07 not admitted, без merge/deploy, бюджет 0.
+
 ## Независимая акустическая диагностика — итог 06.12.2026
 
 - [Run 47671617601 / job 146151817129](https://github.com/Ivankorytnik/Sound/actions/runs/47671617601/job/146151817129) SUCCESS, decoded log checkout `cbb99d979b1e68192e1919bb7955a0d35b4ca151`, 7/7 unit PASS, Vosk 0.3.45 / vosk-model-small-ru-0.22, archive SHA-256 `961d5ff98a17f4aa6de69864d0aa71fa5bac682301d2b5d17a3f24c5c99a46d4`, exact third PCM `4210299df8db9e927107581554716e5250cec8fa5737c4b34a2dbd43f7948f84`, 0 browser uploads. Numerical evidence: docs/sl2-vosk-evidence-146151817129.json. Artifact 15997261451, API/log ZIP SHA-256 01141a9c127a1ef2372cf3fad77eaf196cd2d569a7af1fb4c30d0fb09f74330a (ZIP not downloaded).
