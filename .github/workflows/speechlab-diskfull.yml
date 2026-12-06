@@ -1,0 +1,49 @@
+name: Speech Lab isolated disk full
+on:
+  push:
+    branches: [feat/speechlab-live-transcription-20261201]
+    paths:
+      - '.github/workflows/speechlab-diskfull.yml'
+      - 'tools/live-disk-full-test.mjs'
+      - 'live-transcription-archive.mjs'
+      - 'live-transcription-store.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  disk-full:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: Create bounded disposable filesystem
+        run: |
+          mkdir "$RUNNER_TEMP/speechlab-disk-full"
+          truncate -s 2G "$RUNNER_TEMP/speechlab-disk-full.img"
+          mkfs.ext4 -F -m 0 "$RUNNER_TEMP/speechlab-disk-full.img"
+          sudo mount -o loop "$RUNNER_TEMP/speechlab-disk-full.img" "$RUNNER_TEMP/speechlab-disk-full"
+          sudo chown "$(id -u):$(id -g)" "$RUNNER_TEMP/speechlab-disk-full"
+      - name: Actual ENOSPC and recovery
+        env:
+          SPEECHLAB_DISK_TEST_ROOT: ${{ runner.temp }}/speechlab-disk-full
+        run: node tools/live-disk-full-test.mjs
+      - name: Preserve numerical evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-disk-full
+          path: test-results/disk-full.json
+          retention-days: 7
+      - name: Unmount disposable filesystem
+        if: always()
+        run: |
+          if mountpoint -q "$RUNNER_TEMP/speechlab-disk-full"; then
+            sudo umount "$RUNNER_TEMP/speechlab-disk-full"
+          fi

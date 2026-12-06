@@ -1,8 +1,11 @@
-import { createResilientTranscriber, readableEngineError } from './transcription-runtime.js?build=v1.6.4-20261021-01';
+import { createResilientTranscriber, readableEngineError } from './transcription-runtime.js?build=speechlab-live-20261202-01';
 
 const activeSessions = new Map();
 let activeJobId = null;
 const cancelledJobs = new Set();
+let liveSession = null;
+let liveKey = null;
+let liveJobId = null;
 const post = (type, payload = {}) => self.postMessage({ type, ...payload });
 
 function normalizeText(text) {
@@ -152,7 +155,9 @@ function candidateList(modelId, preferredDevice, quality) {
   if (explicit) {
     const list = [];
     if (webgpu) list.push({ modelId, device: 'webgpu' });
-    if (!modelId.includes('large-v3-turbo')) list.push({ modelId, device: 'wasm' });
+    // An explicit choice must be attempted before any legacy fallback, including
+    // Large on CPU. Live mode pins the first candidate and never downgrades it.
+    list.push({ modelId, device: 'wasm' });
     if (modelId.includes('large-v3-turbo')) {
       if (webgpu) list.push({ modelId: small, device: 'webgpu' });
       list.push({ modelId: base, device: 'wasm' });
@@ -275,13 +280,23 @@ async function transcribeJob(message) {
     if (!Number.isFinite(audio[i])) throw new Error('В аудиоданных обнаружены некорректные значения.');
   }
   const totalSeconds = audio.length / sampleRate;
-  const session = createResilientTranscriber(
-    candidateList(modelId, preferredDevice, quality), jobId,
+  const candidates = candidateList(modelId, preferredDevice, quality);
+  const key = JSON.stringify([modelId,preferredDevice,quality]);
+  if(message.live && liveKey!==key){liveSession?.close();liveSession=null;liveKey=key;}
+  liveJobId=jobId;
+  const session = (message.live && liveSession) || createResilientTranscriber(
+    message.live ? candidates.slice(0,1) : candidates, jobId,
     (type, payload) => {
-      if (!cancelledJobs.has(jobId)) post(type, { jobId, ...payload });
+      const currentId=message.live?liveJobId:jobId;
+      if (!cancelledJobs.has(currentId)) post(type, { jobId:currentId, ...payload });
     },
   );
+  if(message.live)liveSession=session;
   activeSessions.set(jobId, session);
+  if(message.prepareOnly){
+    await session.prepare();
+    post('result',{jobId,output:{text:'',chunks:[],meta:session.current}});return;
+  }
   let device = null;
   let resolvedModel = null;
   const transcriber = async (samples, options) => {
@@ -420,7 +435,6 @@ self.addEventListener('message', (event) => {
     return;
   }
   if (message.type !== 'transcribe') return;
-  if (liveSession) { post('error', { jobId: message.jobId, message: 'Live session is active.' }); return; }
   if (activeJobId !== null) {
     if (message.jobId !== activeJobId) {
       post('error', { jobId: message.jobId, message: 'Другая запись уже обрабатывается.' });
@@ -442,78 +456,9 @@ self.addEventListener('message', (event) => {
       });
     }
   }).finally(() => {
-    activeSessions.get(message.jobId)?.close();
+    if(!message.live)activeSessions.get(message.jobId)?.close();
     activeSessions.delete(message.jobId);
     cancelledJobs.delete(message.jobId);
     activeJobId = null;
   });
-});
-
-
-// Live jobs use the same chunk inference, VAD, normalization and retry logic
-// as file jobs. A live session freezes its first model/backend candidate.
-// The existing file protocol and fallback behavior remain unchanged.
-let liveSession = null;
-let liveBusy = false;
-let liveConfig = null;
-function liveReply(type, id, fields = {}) { post(type, { id, ...fields }); }
-async function liveWindow(message) {
-  const {start,end,audioBuffer}=message;
-  const {language,quality,detailedTimestamps,cleanup,useVad,vadThreshold}=liveConfig;
-  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<=start||
-      !(audioBuffer instanceof ArrayBuffer)||audioBuffer.byteLength!==(end-start)*4||
-      end-start>29*16000) throw new Error("Invalid live audio window");
-  const rawSlice=new Float32Array(audioBuffer);
-  if(rawSlice.some(x=>!Number.isFinite(x)))throw new Error("Invalid PCM");
-  const duration=rawSlice.length/16000;
-  const activity=speechActivity(rawSlice,16000);
-  const base={start,end,text:"",chunks:[],precision:detailedTimestamps?"segment":"window",
-    modelId:liveConfig.candidate.modelId,device:liveConfig.candidate.device,skipped:false,retried:false};
-  if(useVad&&activity.rms<vadThreshold&&activity.activeRatio<0.08)return {...base,skipped:true};
-  const slice=gentlyNormalize(rawSlice);
-  const transcriber=(audio,options)=>liveSession.transcribe(audio,options);
-  let output=await runChunk(transcriber,slice,language,quality,detailedTimestamps,false);
-  let text=normalizeText(output?.text);
-  const suspicious=suspiciousRepeat(text)||(activity.activeRatio>0.35&&duration>8&&text.split(/\s+/u).filter(Boolean).length<3);
-  let retried=false;
-  if(suspicious&&(quality==="accurate"||quality==="max"||cleanup==="strict")){
-    const retry=await runChunk(transcriber,slice,language,quality,detailedTimestamps,true);
-    const retryText=normalizeText(retry?.text);
-    retried=true;
-    if(textQualityScore(retryText,duration,activity.activeRatio,language)>textQualityScore(text,duration,activity.activeRatio,language)+0.5){
-      output=retry;text=retryText;
-    }
-  }
-  let strictReplaced=false;
-  if(cleanup==="strict"&&suspiciousRepeat(text)){text="[неразборчивая речь / повтор]";strictReplaced=true;}
-  const precise=detailedTimestamps&&!strictReplaced&&Array.isArray(output?.chunks)&&output.chunks.length>0;
-  return {...base,text,retried,precision:precise?"segment":"window",chunks:makeSegments(output,start/16000,duration,text,precise)};
-}
-self.addEventListener("message",async ({data:message={}})=>{
-  if(!["live-init","live-window","live-close"].includes(message.type))return;
-  const id=message.id;
-  if(liveBusy||activeJobId!==null){liveReply("live-error",id,{message:"Worker already busy"});return;}
-  liveBusy=true;
-  try{
-    if(message.type==="live-close"){
-      liveSession?.close();liveSession=null;liveConfig=null;
-      liveReply("live-response",id,{output:null});return;
-    }
-    if(message.type==="live-init"){
-      if(liveSession)throw new Error("Live session already initialized");
-      const config=message.config;
-      const candidates=candidateList(config.modelId,config.preferredDevice,config.quality);
-      const candidate=candidates[0];
-      if(!candidate)throw new Error("No matching Whisper backend");
-      if(config.candidate&&(config.candidate.modelId!==candidate.modelId||config.candidate.device!==candidate.device))throw new Error("Frozen model/backend mismatch");
-      liveConfig={...config,candidate};
-      liveSession=createResilientTranscriber([candidate],String(id),(type,payload)=>post("live-status",{event:type,payload}));
-      liveReply("live-response",id,{output:candidate});return;
-    }
-    if(!liveSession)throw new Error("Initialize live session first");
-    const output=await liveWindow(message);
-    liveReply("live-response",id,{output});
-  }catch(error){
-    liveReply("live-error",id,{message:String(error?.message||error),attempts:error?.attempts||[]});
-  }finally{liveBusy=false;}
 });

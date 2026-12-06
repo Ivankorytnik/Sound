@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {nextWindow,mergeWindow,wavHeader,pcm16} from "./live-transcription-core.mjs";
+import {nextWindow,mergeWindow,wavHeader,pcm16,windowSpec} from "./live-transcription-core.mjs";
 const p={chunk:28,overlap:3};
 const s={profile:p,nextStart:0,coveredEnd:0,capturedSamples:447999,captureEnded:false};
 test("Full window, exact step and final partial without redundant overlap",()=>{
@@ -10,12 +10,61 @@ test("Full window, exact step and final partial without redundant overlap",()=>{
   assert.deepEqual(nextWindow({...s,nextStart:400000,coveredEnd:448000,capturedSamples:450000,captureEnded:true}),{start:400000,end:450000,nextStart:800000});
 });
 test("Trim only adjacent temporal overlap; preserve non-overlap repetition",()=>{
-  const a={start:0,end:448000,text:"мы обсудили новые условия договора",precision:"window",chunks:[{text:"мы обсудили новые условия договора",timestamp:[0,28]}]};
-  const b={start:400000,end:848000,text:"новые условия договора согласованы",precision:"window",chunks:[{text:"новые условия договора согласованы",timestamp:[25,53]}]};
+  const a={start:0,end:448000,text:"мы обсудили новые условия договора",precision:"segment",chunks:[{text:"мы обсудили",timestamp:[0,25]},{text:"новые условия договора",timestamp:[25,28]}]};
+  const b={start:400000,end:848000,text:"новые условия договора согласованы",precision:"segment",chunks:[{text:"новые условия договора",timestamp:[25,28]},{text:"согласованы",timestamp:[28,53]}]};
   const x=mergeWindow(a,b);
   assert.equal(x.text,"согласованы");
   assert.equal(x.chunks[0].text,"согласованы");
   assert.equal(mergeWindow(a,{...b,start:448000,end:896000}).text,b.text);
+});
+test('Do not delete genuine repetition with coarse timestamps',()=>{
+  const a={start:0,end:448000,text:'да это верно',precision:'window'};
+  const b={start:400000,end:848000,text:'да это верно',precision:'window'};
+  assert.equal(mergeWindow(a,b).text,b.text);
+});
+test('Invalid profile is rejected',()=>{
+  for(const p of [{chunk:NaN,overlap:3},{chunk:-1,overlap:3},{chunk:28,overlap:-1}])assert.throws(()=>windowSpec(p));
+});
+test('Coarse seam tolerates one clipped-word substitution with long anchored overlap',()=>{
+  const a={start:0,end:28*16000,text:'The new office will open in March. Good morning everyone.',precision:'window'};
+  const b={start:25*16000,end:36*16000,text:'We will open in March. Good morning everyone. We need to discuss the schedule.',precision:'window'};
+  const result=mergeWindow(a,b);
+  assert.equal(result.text,'We need to discuss the schedule.');
+  assert.equal(result.rawText,b.text);assert.equal(result.boundaryReview,true);
+  assert.equal(mergeWindow(a,{...b,start:28*16000}).text,b.text);
+  const repeated={...b,text:'We will open in March. Good morning everyone.'};
+  assert.equal(mergeWindow(a,repeated).text,repeated.text);
+  const different={...b,text:'We will close in March. Good morning everyone. We need to discuss the schedule.'};
+  assert.equal(mergeWindow(a,different).text,different.text);
+});
+test('A segment crossing the seam may contain duplicate prefix and new suffix',()=>{
+  const a={start:0,end:27*16000,text:'The new office will open in March.',precision:'segment',chunks:[{text:'The new office will open in March.',timestamp:[24,27]}]};
+  const b={start:23*16000,end:36*16000,text:'The new office will open in March. Good morning everyone.',precision:'segment',chunks:[{text:'The new office will open in March. Good morning everyone.',timestamp:[23,33]}]};
+  const r=mergeWindow(a,b);assert.equal(r.text,'Good morning everyone.');assert.equal(r.rawText,b.text);assert.equal(r.chunks.map(c=>c.text).join(' '),r.text);
+});
+test('Detailed seam tolerates one clipped word, retains raw data and review flag',()=>{
+  const phrase='Новое соглашение вступит в силу после проверки документов';
+  const prefix='Данное соглашение вступит в силу после проверки документов';
+  const a={start:0,end:27*16000,text:phrase,precision:'segment',chunks:[{text:phrase,timestamp:[19,27]}]};
+  const b={start:23*16000,end:46*16000,text:prefix+' Затем обсудим сроки',precision:'segment',chunks:[{text:prefix,timestamp:[23,30]},{text:'Затем обсудим сроки',timestamp:[30,35]}]};
+  const r=mergeWindow(a,b);
+  assert.equal(r.text,'Затем обсудим сроки');assert.equal(r.trimmedWords,8);
+  assert.equal(r.rawText,b.text);assert.deepEqual(r.rawChunks,b.chunks);
+  assert.equal(r.boundaryReview,true);assert.equal(r.chunks.map(c=>c.text).join(' '),r.text);
+  // No fuzzy erasure of a whole utterance, non-overlap, two mismatches,
+  // or segments whose timestamps exclude the shared interval.
+  assert.equal(mergeWindow(a,{...b,text:prefix}).text,prefix);
+  assert.equal(mergeWindow(a,{...b,start:27*16000}).text,b.text);
+  const changed=b.text.replace('вступит','входит');
+  assert.equal(mergeWindow(a,{...b,text:changed}).text,changed);
+  assert.equal(mergeWindow(a,{...b,chunks:[{text:b.text,timestamp:[30,40]}]}).text,b.text);
+});
+test('Three hours, all profiles, exact coverage and bounded windows',()=>{
+  for(const profile of [{chunk:29,overlap:0},p,{chunk:27,overlap:4},{chunk:26,overlap:5},{chunk:20,overlap:4}]){
+    let s={profile,nextStart:0,coveredEnd:0,capturedSamples:16000*10800+127,captureEnded:true},w,count=0;
+    while((w=nextWindow(s))){assert.ok(w.start<=s.coveredEnd);assert.ok(w.end-w.start<=29*16000);s={...s,nextStart:w.nextStart,coveredEnd:w.end};count++;}
+    assert.equal(s.coveredEnd,s.capturedSamples);assert.ok(count>370);
+  }
 });
 test("WAV PCM header and saturation",()=>{
   assert.equal(new DataView(wavHeader(16000)).getUint32(40,true),32000);

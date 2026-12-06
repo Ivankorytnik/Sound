@@ -119,7 +119,7 @@
     warning.textContent = message;
   }
   function refreshAvailability() {
-    const busy = byId('transcribeBtnText')?.textContent?.includes('ОСТАНОВИТЬ');
+    const busy = byId('transcribeBtnText')?.textContent?.includes('ОСТАНОВИТЬ') || document.body.dataset.liveIncomplete==='true';
     const hidden = byId('resultBlock')?.classList.contains('hidden');
     button.disabled = busy || hidden || transcript.value.trim().length < 25;
     button.hidden = !!hidden;
