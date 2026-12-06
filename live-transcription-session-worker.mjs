@@ -1,5 +1,5 @@
 import * as store from './live-transcription-store.mjs';
-import {nextWindow,mergeWindow} from './live-transcription-core.mjs';
+import {nextWindow,mergeWindow,mergeHistory} from './live-transcription-core.mjs';
 import {appendOriginal,originalFile,verifyOriginals,closeOriginalWriter} from './live-transcription-archive.mjs';
 let db,id,port,recognizer,pending,paused=false,pumping=false,failed=false;
 let writes=Promise.resolve(),originalWrites=Promise.resolve(),captureFailure=null;
@@ -78,7 +78,7 @@ async function pump(){
       const result=mergeWindow(previous,{...w,text:output.text,
         chunks:output.chunks.map(c=>({...c,timestamp:c.timestamp.map(t=>t+offset)})),
         precision:s.profile.detailedTimestamps?'segment':'window',meta:output.meta,
-        seconds:elapsed,rtf:elapsed/((w.end-w.start)/16000)});
+        seconds:elapsed,rtf:elapsed/((w.end-w.start)/16000)},mergeHistory(rows));
       await store.commitResult(db,id,w,result);
       await store.updateSession(db,id,{job:null});
       send('result',{result});await status();

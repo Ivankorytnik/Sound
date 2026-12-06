@@ -42,3 +42,14 @@ test('strict candidate preserves a disputed content word; guarded marks it for r
   const r=guardedSeam(left,right,a);
   assert.equal(r.removed,7);assert.equal(r.review,true);assert.equal(r.rawText,b);
 });
+
+for(const [aWord,bWord] of [['-125000','125000'],['12%','12'],['125000₽','125000$'],['₽125000','$125000'],['(125000)','125000'],['−','+']]){
+  test('Significant punctuation disagreement '+aWord+' / '+bWord,()=>{
+    const a='мы согласовали '+aWord+' рублей по договору';
+    const b='мы согласовали '+bWord+' рублей по договору далее сроки';
+    const [left,right]=rows(a,b);
+    const r=guardedSeam(left,right,a);
+    assert.ok(r.candidate>=3);assert.equal(r.reason,'protected-disagreement');assert.equal(r.removed,0);
+    assert.equal(r.rawText,b);
+  });
+}

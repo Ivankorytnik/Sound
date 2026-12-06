@@ -44,7 +44,7 @@ try{
   const final=await page.evaluate(()=>testClient.call('snapshot'));
   assert.equal(final.results.length,2);assert.equal(final.session.coveredEnd,final.session.capturedSamples);assert.deepEqual(final.results[0],before.results[0]);
   assert.equal(final.results[1].meta.modelId,'onnx-community/whisper-tiny');assert.equal(final.results[1].meta.device,'wasm');
-  const keys=await page.evaluate(async()=>{const c=await caches.open('speechlab-static-v1');return (await c.keys()).map(r=>r.url);});
+  const keys=await page.evaluate(async()=>{const c=await caches.open('speechlab-static-v2');return (await c.keys()).map(r=>r.url);});
   assert.ok(keys.some(k=>k.includes('cdn.jsdelivr.net')),'runtime code cached');
   assert.ok(keys.every(k=>!/(fixtures|test-results|\.onnx|\.wav|\.ogg)/.test(k)),'audio/model data excluded from code cache');
   await context.setOffline(false);await page.goto(url+'/?offline=0&live=0');

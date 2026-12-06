@@ -9,9 +9,15 @@ const git=(cwd)=>execFileSync('git',['-C',cwd,'rev-parse','HEAD'],{encoding:'utf
 const candidate=git(root);
 if(git(root+'/test-results/historical')!==historical)throw new Error('Historical checkout mismatch');
 const sha=x=>createHash('sha256').update(x).digest('hex');
-const manifestPath='test-results/fleurs-ru-expanded/manifest.json';
+const holdout=process.env.BENCH_HOLDOUT==='1';
+const manifestPath='test-results/fleurs-ru-expanded/'+(holdout?'holdout-manifest.json':'manifest.json');
 const manifestBytes=await readFile(root+'/'+manifestPath),manifest=JSON.parse(manifestBytes);
 if(manifest.revision!=='70bb2e84b976b7e960aa89f1c648e09c59f894dd'||manifest.samples.length!==24)throw new Error('Expanded corpus mismatch');
+if(holdout){
+  const prior=JSON.parse(await readFile(root+'/test-results/fleurs-ru-expanded/manifest.json','utf8'));
+  const seen=new Set(prior.samples.map(s=>s.referenceSha256)),files=new Set(prior.samples.map(s=>s.file));
+  if(manifest.samples.some(s=>seen.has(s.referenceSha256)||files.has(s.file)))throw new Error('Holdout overlaps calibration');
+}
 for(const item of manifest.samples){
   if(!/^test-results\/fleurs-ru-expanded\/[0-9]+\.wav$/.test(item.file)||sha(await readFile(root+'/'+item.file))!==item.sha256||sha(item.reference)!==item.referenceSha256)throw new Error('Corpus checksum mismatch');
 }
@@ -24,7 +30,7 @@ try{
   context.on('request',r=>{const target=new URL(r.url());if(['http:','https:'].includes(target.protocol)&&target.origin!==url)external.push({host:target.host,method:r.method(),body:!!r.postDataBuffer()});});
   await page.goto(url+'/?offline=0');
   const metrics=await page.evaluate(async({samples})=>{
-    const {nextWindow,mergeWindow}=await import('./live-transcription-core.mjs');
+    const {nextWindow,mergeWindow,mergeHistory}=await import('./live-transcription-core.mjs');
     const {guardedSeam,normalize:seamNormalize}=await import('./tools/guarded-seam-candidate.mjs');
     const config={modelId:'onnx-community/whisper-base',preferredDevice:'wasm',language:'russian',
       quality:'accurate',chunkSeconds:27,overlapSeconds:4,useVad:true,vadThreshold:.0035,detailedTimestamps:true,cleanup:'standard'};
@@ -86,7 +92,7 @@ try{
         const r=await run(liveWorker,audio.subarray(w.start,w.end),true);
         liveSeconds+=r.seconds;
         const row=mergeWindow(rows.at(-1),{...w,text:r.output.text,precision:'segment',
-          chunks:r.output.chunks.map(c=>({...c,timestamp:c.timestamp.map(t=>t+w.start/16000)}))});
+          chunks:r.output.chunks.map(c=>({...c,timestamp:c.timestamp.map(t=>t+w.start/16000)}))},mergeHistory(rows));
         rows.push({...row,seconds:r.seconds,meta:r.output.meta});
         session={...session,nextStart:w.nextStart,coveredEnd:w.end};
       }
@@ -138,8 +144,8 @@ try{
       const old=byStart.get(row.start/16000);
       return {startSeconds:row.start/16000,rawWords:words(row.rawText).length,liveRemoved:row.trimmedWords,legacyRemoved:legacy.removed,hasHistoricalProgress:!!old,historicalWords:words(old?.partialText||'').length,matchesHistoricalAfterLegacy:old?legacyNormalize(old.partialText)===legacyNormalize(legacy.text):null};
     });
-    // Evaluate both predeclared safety policies on the identical live decodes.
-    // The existing release gate remains unchanged; neither candidate is production code.
+    // Re-evaluate the diagnostic policies separately on the identical live decodes.
+    // The production release gate uses the actual mergeWindow above.
     const policies=['guarded','strict'].map(policy=>{
       let previous=null,history='';const results=[],reasons={};
       for(const row of rows){
@@ -157,12 +163,13 @@ try{
       qualityRegression:after.wer>before.wer||after.cer>before.cer,
       scope:'24 concatenated public read-speech clips with 250 ms silence; no natural meetings, overlapping speakers or guaranteed speaker identities. One warm-cache comparison. CER includes normalized spaces.'};
   },{samples:manifest.samples});
-  const result={candidate,historical,manifestSha256:sha(manifestBytes),corpusRevision:manifest.revision,corpusLicense:manifest.license,
+  if(!holdout&&metrics.pcmSha256!=='7fe718c681ad415e670337b855f80ed58fc58e86a9a6ba2640753a3ca307180c')throw new Error('Original calibration PCM changed');
+  const result={candidate,historical,corpusPartition:holdout?'holdout':'calibration',manifestSha256:sha(manifestBytes),corpusRevision:manifest.revision,corpusLicense:manifest.license,
     sourceHashes:manifest.samples.map(({file,sha256,referenceSha256,datasetLabel})=>({file,sha256,referenceSha256,datasetLabel})),
     browser:browser.version(),node:process.version,platform:process.platform,arch:process.arch,...metrics,
     externalNetwork:{requests:external.length,hosts:[...new Set(external.map(r=>r.host))],uploads:external.filter(r=>r.body||!['GET','HEAD'].includes(r.method)).length}};
   await mkdir(root+'/test-results/metrics',{recursive:true});
-  await writeFile(root+'/test-results/metrics/historical-fleurs-expanded.json',JSON.stringify(result,null,2)+'\n');
+  await writeFile(root+'/test-results/metrics/historical-fleurs-'+(holdout?'holdout':'expanded')+'.json',JSON.stringify(result,null,2)+'\n');
   console.log(JSON.stringify(result,null,2));
   if(result.externalNetwork.uploads)process.exitCode=3;
   else if(result.qualityRegression)process.exitCode=2;

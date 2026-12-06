@@ -73,7 +73,29 @@ def main():
         names.extend(selected)
     # Alternate dataset labels without claiming distinct speaker identities.
     names = [name for pair in zip(names[:PER_LABEL], names[PER_LABEL:]) for name in pair]
-    wanted = set(names)
+    # Freeze the original calibration selection; choose a disjoint holdout
+    # before any new inference. Also exclude the earlier four-clip references.
+    earlier = ["10000611681338527501.wav", "10002861505982796062.wav",
+               "10008070632189747443.wav", "10011799110630615565.wav"]
+    used_texts.update(rows[name][3].strip() for name in earlier if name in rows)
+    holdout = []
+    for label, group in sorted(groups.items()):
+        selected = []
+        for name in sorted(group):
+            text = rows[name][3].strip()
+            if text in used_texts:
+                continue
+            used_texts.add(text)
+            selected.append(name)
+            if len(selected) == PER_LABEL:
+                break
+        if len(selected) != PER_LABEL:
+            raise ValueError("Not enough disjoint holdout transcripts")
+        holdout.extend(selected)
+    holdout = [name for pair in zip(holdout[:PER_LABEL], holdout[PER_LABEL:]) for name in pair]
+    wanted = set(names + holdout)
+    if len(wanted) != 4 * PER_LABEL:
+        raise ValueError("Holdout overlaps calibration")
     samples = {}
     with urllib.request.urlopen(BASE + "/audio/test.tar.gz", timeout=90) as response:
         with tarfile.open(fileobj=response, mode="r|gz") as archive:
@@ -110,7 +132,12 @@ def main():
         "samples": [samples[name] for name in names],
     }
     (DEST / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps({"status": "READY", "count": len(samples), "revision": REVISION,
+    holdout_manifest = {**manifest,
+        "selection": "24 additional unique transcripts, disjoint from calibration and earlier four-clip references, 12 per dataset label, sorted filename and alternating labels",
+        "samples": [samples[name] for name in holdout],
+    }
+    (DEST / "holdout-manifest.json").write_text(json.dumps(holdout_manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps({"status": "READY", "calibration": len(names), "holdout": len(holdout), "revision": REVISION,
                       "labels": dict(collections.Counter(s["datasetLabel"] for s in samples.values()))}))
 
 

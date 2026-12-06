@@ -1,3 +1,72 @@
+// Guarded detailed-timestamp seam matching. Historical lexical candidates
+// must pass temporal and protected-token checks before any words are removed.
+// Preserve the historical text matching, but never silently remove a known
+// non-overlapping utterance or a disagreement on protected lexical tokens.
+export const normalize=t=>String(t||'').replace(/[ \t\u00A0]+/gu,' ').replace(/\s+([,.;:!?])/gu,'$1').replace(/([,.;:!?])(?=[А-ЯA-ZЁ])/gu,'$1 ').replace(/\s+/gu,' ').trim();
+const tokens=t=>normalize(t).split(/\s+/u).filter(Boolean);
+const key=t=>String(t||'').toLowerCase().replace(/^[^a-zа-яё0-9]+|[^a-zа-яё0-9]+$/giu,'');
+const closeWord=(a,b)=>{
+  if(a===b)return true;
+  if(!a||!b||a.length<5||b.length<5||Math.abs(a.length-b.length)>1)return false;
+  let diff=0;for(let i=0;i<Math.min(a.length,b.length);i++){if(a[i]!==b[i])diff++;if(diff>1)return false;}
+  return diff+Math.abs(a.length-b.length)<=1;
+};
+const numeric=/^(?:нол[ьья]|нул[ьяю]|один|одна|одно|одну|дв[аеух]|тр[иеё]|четыр|пят|шест|сем[ьи]|восем|девят|десят|одиннадц|двенадц|тринадц|четырнадц|пятнадц|шестнадц|семнадц|восемнадц|девятнадц|двадц|тридц|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяност|сто$|ста$|сот|тысяч|миллион|миллиард|перв|втор|трет|четв[её]рт|zero$|one$|two$|three$|four$|five$|six$|seven$|eight$|nine$|ten$|hundred|thousand|million|billion)/iu;
+const negation=/^(?:не|нет|ни|без|нельзя|not|no|never|without|cannot)$/iu;
+const unit=/^(?:рубл|копе|доллар|евро|процент|январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)/iu;
+const protectedToken=t=>/\p{N}/u.test(t)||numeric.test(key(t))||negation.test(key(t))||unit.test(key(t))||/^[«"'(]*[А-ЯЁA-Z][а-яёa-z]/u.test(t)||/^[А-ЯЁA-Z]{2,}$/u.test(t);
+// Word keys alone discard leading signs and trailing currency/percent marks.
+// Use a second signature for critical tokens, retaining numeric punctuation,
+// signs, units and accounting parentheses. Harmless terminal sentence marks
+// may be ignored; unknown forms remain distinct rather than guessed equivalent.
+const symbolic=t=>/[\p{N}\p{Sc}%‰‱+−±]/u.test(t)||/^[-–—]$/u.test(t);
+const signature=t=>String(t).normalize('NFC').toLowerCase().replace(/[\u2212\u2010\u2011]/gu,'-').replace(/[.,;!?]+$/u,'');
+function protectedDifference(a,b){
+  if((symbolic(a)||symbolic(b))&&signature(a)!==signature(b))return true;
+  return key(a)!==key(b)&&(protectedToken(a)||protectedToken(b));
+}
+function financialDifference(a,b){
+  if((symbolic(a)||symbolic(b))&&signature(a)!==signature(b))return true;
+  return key(a)!==key(b)&&(numeric.test(key(a))||numeric.test(key(b))||negation.test(key(a))||negation.test(key(b))||unit.test(key(a))||unit.test(key(b)));
+}
+function historicalCount(left,right){
+  for(let n=Math.min(22,left.length,right.length);n>=3;n--){
+    let matches=0;
+    for(let i=0;i<n;i++)if(closeWord(key(left[left.length-n+i]),key(right[i])))matches++;
+    if(matches/n >= (n>=8?.72:n>=5?.8:1))return n;
+  }
+  return 0;
+}
+function timeEvidence(previous,current,n,overlapStart,overlapEnd){
+  // Segment timestamps are not word timestamps. Refuse candidates contradicted
+  // by a wholly disjoint segment; do not infer precise word times from them.
+  const left=previous?.rawChunks||previous?.chunks||[],right=current.rawChunks||current.chunks||[];
+  const valid=s=>Number.isFinite(s.timestamp?.[0])&&Number.isFinite(s.timestamp?.[1])&&s.timestamp[0]<=s.timestamp[1];
+  if(!left.length||!right.length||!left.every(valid)||!right.every(valid))return 'unavailable';
+  const suffix=left.filter(s=>s.timestamp[1]>overlapStart&&s.timestamp[0]<overlapEnd);
+  const prefix=right.filter(s=>s.timestamp[1]>overlapStart&&s.timestamp[0]<overlapEnd);
+  if(tokens(suffix.map(s=>s.text).join(' ')).length<n||tokens(prefix.map(s=>s.text).join(' ')).length<n)return 'contradicted';
+  return 'overlap';
+}
+export function guardedSeam(previous,current,history='',policy='guarded'){
+  const right=tokens(current.rawText??current.text),left=tokens(history);
+  const n=historicalCount(left,right);
+  const unchanged=(reason)=>({text:right.join(' '),removed:0,candidate:n,reason,review:n>0&&reason!=='no-temporal-overlap',rawText:current.rawText??current.text});
+  if(!n)return unchanged('no-match');
+  if(!previous||current.start<=previous.start||current.start>=previous.end)return unchanged('no-temporal-overlap');
+  if(!previous.text?.trim())return unchanged('no-adjacent-text');
+  const end=Math.min(previous.end,current.end),start=current.start;
+  if(n>=right.length)return unchanged('whole-utterance');
+  const tail=left.slice(-n),prefix=right.slice(0,n);
+  const mismatches=tail.map((v,i)=>({left:v,right:prefix[i],same:key(v)===key(prefix[i]),close:closeWord(key(v),key(prefix[i]))})).filter(x=>!x.same);
+  if(tail.some((v,i)=>protectedDifference(v,prefix[i])))return unchanged('protected-disagreement');
+  const timing=timeEvidence(previous,current,n,start/16000,end/16000);
+  if(timing==='contradicted')return unchanged('timing-contradiction');
+  if(timing==='unavailable')return unchanged('missing-timing');
+  if(policy==='strict'&&mismatches.some(x=>!x.close))return unchanged('non-lexical-disagreement');
+  return {text:right.slice(n).join(' '),removed:n,candidate:n,reason:'accepted',review:mismatches.length>0,timing,rawText:current.rawText??current.text};
+}
+
 export function windowSpec(profile) {
   if(!profile||!Number.isFinite(profile.chunk)||profile.chunk<8||!Number.isFinite(profile.overlap)||profile.overlap<0)throw new Error("Invalid profile");
   const rate=16000;
@@ -38,7 +107,8 @@ function clippedPrefix(previous,current,words){
   return clipped.every((word,index)=>word&&word===wordKey(words[index]))?clipped.length:0;
 }
 
-export function mergeWindow(previous, current) {
+// Retained for coarse timestamps and regression comparison with the prior algorithm.
+export function mergeWindowConservative(previous, current) {
   const words=normalizedWords(current.text);
   const overlap=previous&&current.start>previous.start?Math.max(0,Math.min(previous.end,current.end)-current.start):0;
   let trim=0, approximateTrim=false;
@@ -94,6 +164,54 @@ export function mergeWindow(previous, current) {
   const aligned=normalizedWords(chunks.map(s=>s.text).join(" ")).map(wordKey).join(" ")===normalizedWords(text).map(wordKey).join(" ");
   const finalChunks=aligned?chunks:text?[{text,timestamp:[current.start/16000,current.end/16000]}]:[];
   return {...current,rawText:current.text,rawChunks:current.chunks,text,chunks:finalChunks,trimmedWords:trim,boundaryReview:approximateTrim||(overlap>0&&current.precision!=='segment'),precision:aligned?current.precision:"window"};
+}
+
+// The last 42 committed words are reconstructed after recovery as well as in
+// the running worker. Memory does not grow with meeting length for this step.
+export function mergeHistory(rows){
+  const tail=[];
+  for(let i=rows.length-1;i>=0&&tail.length<42;i--){
+    const words=tokens(rows[i]?.text);
+    tail.unshift(...words.slice(-(42-tail.length)));
+  }
+  return tail.join(' ');
+}
+function renderGuarded(current,decision,review,policy){
+  const words=tokens(current.text),text=words.slice(decision.removed).join(' ');
+  let remaining=decision.removed;
+  const chunks=[];
+  for(const segment of current.chunks||[]){
+    const raw=tokens(segment.text);
+    const cut=Math.min(raw.length,remaining);remaining-=cut;
+    const value=raw.slice(cut).join(' ');
+    if(!value)continue;
+    const start=Math.max(current.start/16000,Math.min(current.end/16000,Number(segment.timestamp?.[0])||0));
+    const end=Math.max(start,Math.min(current.end/16000,Number(segment.timestamp?.[1])||current.end/16000));
+    chunks.push({...segment,text:value,timestamp:[start,end]});
+  }
+  const aligned=remaining===0&&normalize(chunks.map(s=>s.text).join(' '))===normalize(text);
+  return {...current,rawText:current.text,rawChunks:current.chunks,text,
+    chunks:aligned?chunks:text?[{text,timestamp:[current.start/16000,current.end/16000]}]:[],
+    trimmedWords:decision.removed,boundaryReview:review||(!aligned&&!!text),
+    precision:aligned?current.precision:'window',mergePolicy:policy,mergeReason:decision.reason};
+}
+export function mergeWindow(previous,current,history=previous?.text||''){
+  if(current.precision==='segment'&&(!previous||previous.precision==='segment')){
+    const decision=guardedSeam(previous,current,history);
+    // A clipped short alternative is retained, not erased on one matching
+    // anchor; expose the uncertainty and keep raw decoder data.
+    const shortAmbiguity=previous&&decision.reason==='no-match'&&
+      current.start>previous.start&&current.start<previous.end&&
+      clippedPrefix(previous,current,normalizedWords(current.text))>0;
+    return renderGuarded(current,decision,decision.review||!!shortAmbiguity,'guarded-v1');
+  }
+  const result=mergeWindowConservative(previous,current);
+  const n=result.trimmedWords;
+  if(n){
+    const a=normalizedWords(previous?.text).slice(-n),b=normalizedWords(current.text).slice(0,n);
+    if(a.length!==n||a.some((word,i)=>financialDifference(word,b[i])))return renderGuarded(current,{removed:0,reason:'protected-disagreement'},true,'conservative-coarse');
+  }
+  return {...result,mergePolicy:'conservative-coarse'};
 }
 
 export function wavHeader(samples) {

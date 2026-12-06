@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {nextWindow,mergeWindow,wavHeader,pcm16,windowSpec} from "./live-transcription-core.mjs";
+import {nextWindow,mergeWindow,mergeWindowConservative,mergeHistory,wavHeader,pcm16,windowSpec} from "./live-transcription-core.mjs";
 const p={chunk:28,overlap:3};
 const s={profile:p,nextStart:0,coveredEnd:0,capturedSamples:447999,captureEnded:false};
 test("Full window, exact step and final partial without redundant overlap",()=>{
@@ -42,38 +42,38 @@ test('A segment crossing the seam may contain duplicate prefix and new suffix',(
   const b={start:23*16000,end:36*16000,text:'The new office will open in March. Good morning everyone.',precision:'segment',chunks:[{text:'The new office will open in March. Good morning everyone.',timestamp:[23,33]}]};
   const r=mergeWindow(a,b);assert.equal(r.text,'Good morning everyone.');assert.equal(r.rawText,b.text);assert.equal(r.chunks.map(c=>c.text).join(' '),r.text);
 });
-test('Detailed seam tolerates one clipped word, retains raw data and review flag',()=>{
+test('Prior conservative detailed seam tolerates one clipped word, retains raw data and review flag',()=>{
   const phrase='Новое соглашение вступит в силу после проверки документов';
   const prefix='Данное соглашение вступит в силу после проверки документов';
   const a={start:0,end:27*16000,text:phrase,precision:'segment',chunks:[{text:phrase,timestamp:[19,27]}]};
   const b={start:23*16000,end:46*16000,text:prefix+' Затем обсудим сроки',precision:'segment',chunks:[{text:prefix,timestamp:[23,30]},{text:'Затем обсудим сроки',timestamp:[30,35]}]};
-  const r=mergeWindow(a,b);
+  const r=mergeWindowConservative(a,b);
   assert.equal(r.text,'Затем обсудим сроки');assert.equal(r.trimmedWords,8);
   assert.equal(r.rawText,b.text);assert.deepEqual(r.rawChunks,b.chunks);
   assert.equal(r.boundaryReview,true);assert.equal(r.chunks.map(c=>c.text).join(' '),r.text);
   // No fuzzy erasure of a whole utterance, non-overlap, two mismatches,
   // or segments whose timestamps exclude the shared interval.
-  assert.equal(mergeWindow(a,{...b,text:prefix}).text,prefix);
-  assert.equal(mergeWindow(a,{...b,start:27*16000}).text,b.text);
+  assert.equal(mergeWindowConservative(a,{...b,text:prefix}).text,prefix);
+  assert.equal(mergeWindowConservative(a,{...b,start:27*16000}).text,b.text);
   const changed=b.text.replace('вступит','входит');
-  assert.equal(mergeWindow(a,{...b,text:changed}).text,changed);
-  assert.equal(mergeWindow(a,{...b,chunks:[{text:b.text,timestamp:[30,40]}]}).text,b.text);
+  assert.equal(mergeWindowConservative(a,{...b,text:changed}).text,changed);
+  assert.equal(mergeWindowConservative(a,{...b,chunks:[{text:b.text,timestamp:[30,40]}]}).text,b.text);
 });
-test('Drop a clipped segment only when the earlier segment covers its timestamp',()=>{
+test('Prior conservative: drop a clipped segment only when the earlier segment covers its timestamp',()=>{
   const a={start:23*16000,end:50*16000,text:'Бюджет составляет 125000 рублей.',precision:'segment',
     chunks:[{text:'Бюджет составляет 125000 рублей.',timestamp:[43.44,48.2]}]};
   const b={start:46*16000,end:69*16000,text:'тысяч рублей. Подготовьте документы.',precision:'segment',
     chunks:[{text:'тысяч рублей.',timestamp:[46,48]},{text:'Подготовьте документы.',timestamp:[48,52]}]};
-  const result=mergeWindow(a,b);
+  const result=mergeWindowConservative(a,b);
   assert.equal(result.text,'Подготовьте документы.');
   assert.equal(result.trimmedWords,2);
   assert.equal(result.boundaryReview,true);
   assert.deepEqual(result.rawChunks,b.chunks);
   const later={...b,chunks:[{...b.chunks[0],timestamp:[48.3,49.8]},b.chunks[1]]};
-  assert.equal(mergeWindow(a,later).text,b.text);
+  assert.equal(mergeWindowConservative(a,later).text,b.text);
   const otherTopic={...b,text:'тысяч литров. Подготовьте документы.',chunks:[{...b.chunks[0],text:'тысяч литров.'},b.chunks[1]]};
-  assert.equal(mergeWindow(a,otherTopic).text,otherTopic.text);
-  assert.equal(mergeWindow(a,{...b,text:'тысяч рублей.',chunks:[b.chunks[0]]}).text,'тысяч рублей.');
+  assert.equal(mergeWindowConservative(a,otherTopic).text,otherTopic.text);
+  assert.equal(mergeWindowConservative(a,{...b,text:'тысяч рублей.',chunks:[b.chunks[0]]}).text,'тысяч рублей.');
 });
 test('Three hours, all profiles, exact coverage and bounded windows',()=>{
   for(const profile of [{chunk:29,overlap:0},p,{chunk:27,overlap:4},{chunk:26,overlap:5},{chunk:20,overlap:4}]){
@@ -85,4 +85,59 @@ test('Three hours, all profiles, exact coverage and bounded windows',()=>{
 test("WAV PCM header and saturation",()=>{
   assert.equal(new DataView(wavHeader(16000)).getUint32(40,true),32000);
   assert.equal(new DataView(pcm16(new Float32Array([-1,1]))).getInt16(0,true),-32768);
+});
+
+test('Product detailed merge preserves protected conflicting words and marks uncertainty',()=>{
+  const text='Новое соглашение вступит в силу после проверки документов';
+  const prefix='Данное соглашение вступит в силу после проверки документов';
+  const a={start:0,end:27*16000,text,precision:'segment',chunks:[{text,timestamp:[19,27]}]};
+  const b={start:23*16000,end:46*16000,text:prefix+' Затем обсудим сроки',precision:'segment',chunks:[{text:prefix,timestamp:[23,30]},{text:'Затем обсудим сроки',timestamp:[30,35]}]};
+  const r=mergeWindow(a,b);
+  assert.equal(r.text,b.text);assert.equal(r.boundaryReview,true);
+  assert.equal(r.mergeReason,'protected-disagreement');assert.deepEqual(r.rawChunks,b.chunks);
+});
+test('Product retains short clipped amount alternative for review',()=>{
+  const a={start:23*16000,end:50*16000,text:'Бюджет составляет 125000 рублей.',precision:'segment',chunks:[{text:'Бюджет составляет 125000 рублей.',timestamp:[43.44,48.2]}]};
+  const b={start:46*16000,end:69*16000,text:'тысяч рублей. Подготовьте документы.',precision:'segment',chunks:[{text:'тысяч рублей.',timestamp:[46,48]},{text:'Подготовьте документы.',timestamp:[48,52]}]};
+  const r=mergeWindow(a,b);
+  assert.equal(r.text,b.text);assert.equal(r.boundaryReview,true);assert.equal(r.trimmedWords,0);
+});
+test('Product Guarded merges fuzzy ordinary words within overlapping detailed segments',()=>{
+  const left='мы согласовали объём работ после проверки договора';
+  const right='мы обсудили объём работ после проверки договора затем сроки';
+  const a={start:0,end:27*16000,text:left,precision:'segment',chunks:[{text:left,timestamp:[20,27]}]};
+  const b={start:23*16000,end:50*16000,text:right,precision:'segment',chunks:[{text:right,timestamp:[23,40]}]};
+  const r=mergeWindow(a,b,mergeHistory([a]));
+  assert.equal(r.text,'затем сроки');assert.equal(r.mergePolicy,'guarded-v1');assert.equal(r.boundaryReview,true);
+  assert.equal(r.rawText,right);assert.equal(r.chunks.map(c=>c.text).join(' '),r.text);
+  assert.equal(mergeWindow(a,{...b,chunks:[{text:right,timestamp:[28,40]}]}).text,right);
+});
+test('Signed amounts, percentages and currencies are not silently erased, even when word keys match',()=>{
+  for(const [aWord,bWord] of [['-125000','125000'],['125000','+125000'],['12%','12'],['₽125000','$125000'],['125000₽','125000$'],['12.5','125'],['(125000)','125000'],['−','+']]){
+    for(const precision of ['segment','window']){
+      const left='мы согласовали '+aWord+' рублей по договору';
+      const right='мы согласовали '+bWord+' рублей по договору далее сроки';
+      const a={start:0,end:27*16000,text:left,precision,chunks:[{text:left,timestamp:[20,27]}]};
+      const b={start:23*16000,end:50*16000,text:right,precision,chunks:[{text:right,timestamp:[23,40]}]};
+      const r=mergeWindow(a,b,mergeHistory([a]));
+      assert.equal(r.text,right,aWord+' / '+bWord+' / '+precision);
+      assert.equal(r.rawText,right);
+    }
+  }
+});
+test('History is bounded and deterministic after reopening stored rows',()=>{
+  const rows=Array.from({length:60},(_,i)=>({text:'слово'+i}));
+  const h=mergeHistory(rows);
+  assert.equal(h.split(' ').length,42);
+  assert.equal(h.split(' ')[0],'слово18');assert.equal(h.split(' ').at(-1),'слово59');
+  assert.equal(mergeHistory(JSON.parse(JSON.stringify(rows))),h);
+  assert.equal(mergeHistory([]),'');
+});
+test('Detailed full repetition and missing timestamp evidence retain text',()=>{
+  const text='мы согласовали график поставки';
+  const a={start:0,end:27*16000,text,precision:'segment',chunks:[{text,timestamp:[20,27]}]};
+  const b={start:23*16000,end:50*16000,text,precision:'segment',chunks:[{text,timestamp:[23,27]}]};
+  assert.equal(mergeWindow(a,b).text,text);
+  const c={...b,text:text+' завтра',chunks:[]};
+  const r=mergeWindow(a,c);assert.equal(r.text,c.text);assert.equal(r.boundaryReview,true);
 });

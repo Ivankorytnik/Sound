@@ -40,18 +40,25 @@ jobs:
         run: |
           node --check tools/historical-quality-benchmark.mjs
           node --check tools/live-archive-integrity-test.mjs
-      - name: Guarded seam candidate unit cases (not product code)
-        run: node --test tools/guarded-seam-candidate.test.mjs
-      - name: Prepare 24 fixed public Russian clips
+      - name: Guarded seam product and focused unit cases
+        run: node --test live-transcription-core.test.mjs tools/guarded-seam-candidate.test.mjs
+      - name: Prepare unchanged calibration and disjoint 24-clip holdout
         run: python tools/prepare-fleurs-expanded.py
-      - name: Real historical vs live inference on identical PCM
-        run: node tools/historical-quality-benchmark.mjs
+      - name: Real historical vs live inference on both fixed partitions
+        shell: bash
+        run: |
+          set +e
+          node tools/historical-quality-benchmark.mjs
+          calibration=$?
+          BENCH_HOLDOUT=1 node tools/historical-quality-benchmark.mjs
+          holdout=$?
+          test "$calibration" -eq 0 && test "$holdout" -eq 0
       - name: Numerical evidence only
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: historical-russian-quality
-          path: test-results/metrics/historical-fleurs-expanded.json
+          path: test-results/metrics/historical-fleurs-*.json
           if-no-files-found: warn
           retention-days: 7
   capture:

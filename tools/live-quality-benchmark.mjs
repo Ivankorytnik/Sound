@@ -26,7 +26,7 @@ try{
   page.on('console',m=>{if(m.text().startsWith('BENCH'))console.log(m.text());});
   await page.goto(url);await page.waitForSelector('#liveProcessingMode');
   const result=await page.evaluate(async({model,quality,profile,language,offlineAfterFirstWindow,device,timeoutSeconds,fixture,manifest,business})=>{
-    const {nextWindow,mergeWindow}=await import('./live-transcription-core.mjs');
+    const {nextWindow,mergeWindow,mergeHistory}=await import('./live-transcription-core.mjs');
     const ctx=new AudioContext();
     async function decode(file){
       const buffer=await ctx.decodeAudioData(await (await fetch(file)).arrayBuffer());
@@ -75,7 +75,7 @@ try{
     try{
       while((w=nextWindow(session))){
         const r=await run(worker,audio.slice(w.start,w.end),true);seconds+=r.seconds;
-        rows.push(mergeWindow(rows.at(-1),{...w,text:r.output.text,precision:config.detailedTimestamps?'segment':'window',chunks:r.output.chunks.map(c=>({...c,timestamp:c.timestamp.map(t=>t+w.start/16000)}))}));
+        rows.push(mergeWindow(rows.at(-1),{...w,text:r.output.text,precision:config.detailedTimestamps?'segment':'window',chunks:r.output.chunks.map(c=>({...c,timestamp:c.timestamp.map(t=>t+w.start/16000)}))},mergeHistory(rows)));
         session={...session,nextStart:w.nextStart,coveredEnd:w.end};
         if(offlineAfterFirstWindow&&rows.length===1)await window.disconnectBenchmarkNetwork();
       }
@@ -101,7 +101,7 @@ try{
   result.environment={platform:process.platform,arch:process.arch,node:process.version,browser:browser.version(),browserName,fixture,fixtureSha256,sampleName,measuredAt:new Date().toISOString()};
   result.corpus=manifest?{name:'google/fleurs ru_ru test',revision:manifest.revision,license:manifest.license,samples:manifest.samples.map(({file,sha256,referenceSha256})=>({file,sha256,referenceSha256}))}:{name:corpus};
   result.offlineAfterFirstWindow=offlineAfterFirstWindow;
-  if(result.status==='MEASURED')result.qualityRegression=result.live.wer>result.baseline.wer;
+  if(result.status==='MEASURED')result.qualityRegression=result.live.wer>result.baseline.wer||result.live.cer>result.baseline.cer;
   await mkdir(`${root}/test-results`,{recursive:true});await writeFile(`${root}/test-results/quality-benchmark-${model}-${quality}${language==='english'?'':'-russian'}${device==='wasm'?'':'-webgpu'}${offlineAfterFirstWindow?'-offline':''}${sampleName==='normal'?'':`-${sampleName}`}${corpus==='synthetic'?'':`-${corpus}`}.json`,JSON.stringify(result,null,2));
   if(model==='tiny'&&quality==='accurate'&&language==='english'&&!offlineAfterFirstWindow&&device==='wasm'&&sampleName==='normal')await writeFile(`${root}/test-results/quality-benchmark.json`,JSON.stringify(result,null,2));
   const metrics={status:result.status,reason:result.reason,config:result.config,environment:result.environment,duration:result.duration,qualityRegression:result.qualityRegression,baseline:result.baseline&&{wer:result.baseline.wer,cer:result.baseline.cer,seconds:result.baseline.seconds},live:result.live&&{wer:result.live.wer,cer:result.live.cer,seconds:result.live.seconds,windows:result.live.windows},entities:result.entities};
