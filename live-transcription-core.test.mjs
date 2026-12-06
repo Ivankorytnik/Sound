@@ -348,3 +348,10 @@ test('QA CX16r: a repeat continuing inside the same segment past the committed c
   const r=mergeWindow(a,c,mergeHistory([a]));
   assert.ok(r.text===t||r.boundaryReview===true);
 });
+test('QA CX19/CX20: swapped names and morning/evening keep both readings',()=>{
+  for(const [l,r] of [['после обеда Маша отправила Саша проверил отчёт вчера','после обеда Саша отправила Маша проверил отчёт вчера'],
+    ['созвон назначен на 9 утра по Москве','созвон назначен на 9 вечера по Москве']]){
+    const [a,b]=qaRows(l,[22,27],r,[23,27],'далее');
+    assert.equal(mergeWindow(a,b,mergeHistory([a])).text,b.text,l+' / '+r);
+  }
+});

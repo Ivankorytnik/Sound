@@ -112,7 +112,7 @@ function timeEvidence(previous,current,n,overlapStart,overlapEnd){
 // different capitalized names keep both readings. Raw alternative and review
 // flag are retained for every removal.
 const CONTAINED_TOLERANCE=0.5,SAME_SOUND_SLACK=2.5;
-const comparative=/^(?:больш|меньш|выше|ниже|более|менее|дороже|дешевле|раньше|позже|понедельник|вторник|сред[аеуы]|четверг|пятниц|суббот|воскресен|вчера|сегодня|завтра|more|less|higher|lower|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/iu;
+const comparative=/^(?:больш|меньш|выше|ниже|более|менее|дороже|дешевле|раньше|позже|понедельник|вторник|сред[аеуы]|четверг|пятниц|суббот|воскресен|вчера|сегодня|завтра|утр[аоу]|утром|вечер|ноч[иьью]|дн[яё]м?$|полдень|полночь|morning|evening|night|more|less|higher|lower|monday|tuesday|wednesday|thursday|friday|saturday|sunday)/iu;
 const strictCritical=t=>symbolic(t)||numeric.test(key(t))||unit.test(key(t))||additionalNumberContext.test(key(t))||comparative.test(key(t));
 const strongNegation=/^(?:не|нет|ни|без|нельзя|никогда|ничего|ничто|никто|нигде|никак|нисколько|not|no|never|without|cannot|nothing|nobody|none)$/iu;
 // Ordered meaning signature. A standalone negation carries the next word, a
@@ -134,7 +134,11 @@ const sameCritical=(a,b)=>criticalSequence(a)===criticalSequence(b);
 function nameConflict(a,b){
   const ka=new Set(a.map(key)),kb=new Set(b.map(key));
   const cap=t=>/^[«"'(]*[А-ЯЁA-Z]/u.test(t);
-  return a.some(t=>cap(t)&&!kb.has(key(t)))||b.some(t=>cap(t)&&!ka.has(key(t)));
+  if(a.some(t=>cap(t)&&!kb.has(key(t)))||b.some(t=>cap(t)&&!ka.has(key(t))))return true;
+  // Names capitalized on both sides must keep their order (QA CX19).
+  const ca=new Set(a.filter(cap).map(key)),cb=new Set(b.filter(cap).map(key));
+  const order=list=>list.filter(t=>cap(t)&&ca.has(key(t))&&cb.has(key(t))).map(key).join(' ');
+  return order(a)!==order(b);
 }
 function segmentTokens(row,raw){
   const text=raw?(row.rawText??row.text):row.text;
