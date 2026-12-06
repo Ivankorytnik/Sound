@@ -220,12 +220,24 @@ try{
   await page.waitForFunction(()=>document.querySelector('#saveFolderStatus').textContent.includes('Сохранены все части'));
   const lastExport=await exportFiles(last.id);assert.ok(lastExport.files.some(f=>f.name.endsWith('.txt')));
   // New active recording must never export into the old meeting folder.
-  await page.click('#dictaphoneModeBtn');await page.click('#startDictaphoneBtn');
-  await page.waitForFunction(async()=>{
-    const s=await import('./live-transcription-store.mjs'),db=await s.openStore();
-    try{return (await s.listSessions(db)).some(row=>!row.captureEnded&&row.originalBytes>0);}finally{db.close();}
-  });
-  const activeId=(await sessionList()).find(s=>!s.captureEnded).id;
+  const knownIds=new Set((await sessionList()).map(s=>s.id));
+  await page.click('#dictaphoneModeBtn');
+  // Use a fresh deterministic live stream, not the previously stopped stream.
+  await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{const ctx=new AudioContext(),osc=ctx.createOscillator(),dest=ctx.createMediaStreamDestination();osc.connect(dest);osc.start();await ctx.resume();window.testAudio=ctx;return dest.stream;};});
+  await page.click('#startDictaphoneBtn');
+  await page.waitForFunction(()=>document.querySelector('#dictaphoneStatusText').textContent==='ИДЁТ ЗАПИСЬ');
+  let activeId;
+  // Explicitly await the IndexedDB query on each poll. An async predicate's
+  // truthy promise is not evidence that the stored session exists.
+  const activeDeadline=Date.now()+15000;
+  while(Date.now()<activeDeadline){
+    const rows=await sessionList();const row=rows.find(s=>!knownIds.has(s.id));
+    if(row?.captureEnded)throw new Error('New capture ended before archive commit: '+JSON.stringify({id:row.id,captureError:row.captureError,archiveError:row.archiveError,status:await page.locator('#liveSessionStatus').textContent()}));
+    if(row&&row.originalBytes>0&&!row.captureEnded){activeId=row.id;break;}
+    await new Promise(resolve=>setTimeout(resolve,200));
+  }
+  assert.ok(activeId,'Expected a new active session with confirmed original bytes; '+await page.locator('#liveSessionStatus').textContent());
+  assert.equal(await page.locator('#stopDictaphoneBtn').isVisible(),true);
   await page.click('#liveSaveNow');
   await page.waitForFunction(()=>document.querySelector('#saveFolderStatus').textContent.includes('_audio_part_1'));
   const activeExport=await exportFiles(activeId);assert.ok(activeExport);assert.notEqual(activeExport.name,lastExport.name);
@@ -262,10 +274,9 @@ try{
   await page.goto('http://127.0.0.1:8769');await page.waitForSelector('#liveProcessingMode');
   await page.selectOption('#liveProcessingMode','record');
   await page.click('#startDictaphoneBtn');
-  await page.waitForFunction(async()=>{
-    const s=await import('./live-transcription-store.mjs'),db=await s.openStore();
-    try{return (await s.listSessions(db)).some(row=>!row.captureEnded&&row.originalBytes>0);}finally{db.close();}
-  });
+  const quotaDeadline=Date.now()+15000;let quotaReady=false;
+  while(Date.now()<quotaDeadline){if((await sessionList()).some(s=>!s.captureEnded&&s.originalBytes>0)){quotaReady=true;break;}await new Promise(resolve=>setTimeout(resolve,200));}
+  assert.ok(quotaReady,'Quota scenario needs a confirmed active archive before fault injection');
   quotaExhausted=true;
   await page.waitForFunction(()=>document.querySelector('#liveSessionStatus').textContent.includes('Недостаточно места в локальном хранилище'));
   await page.waitForFunction(()=>document.querySelector('#stopDictaphoneBtn').classList.contains('hidden'));

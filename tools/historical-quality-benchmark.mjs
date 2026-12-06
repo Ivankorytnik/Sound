@@ -25,6 +25,7 @@ try{
   await page.goto(url+'/?offline=0');
   const metrics=await page.evaluate(async({samples})=>{
     const {nextWindow,mergeWindow}=await import('./live-transcription-core.mjs');
+    const {guardedSeam,normalize:seamNormalize}=await import('./tools/guarded-seam-candidate.mjs');
     const config={modelId:'onnx-community/whisper-base',preferredDevice:'wasm',language:'russian',
       quality:'accurate',chunkSeconds:27,overlapSeconds:4,useVad:true,vadThreshold:.0035,detailedTimestamps:true,cleanup:'standard'};
     const ctx=new AudioContext(),clips=[];
@@ -137,7 +138,19 @@ try{
       const old=byStart.get(row.start/16000);
       return {startSeconds:row.start/16000,rawWords:words(row.rawText).length,liveRemoved:row.trimmedWords,legacyRemoved:legacy.removed,hasHistoricalProgress:!!old,historicalWords:words(old?.partialText||'').length,matchesHistoricalAfterLegacy:old?legacyNormalize(old.partialText)===legacyNormalize(legacy.text):null};
     });
-    const diagnostics={rawUnmerged:score(rows.map(r=>r.rawText).join(' '),liveSeconds),legacyAssemblyOnLiveDecodes:score(legacyNormalize(assembled.join(' ')),liveSeconds),legacyWordsRemoved:removed,comparedWindows:seamDiagnostics.filter(r=>r.hasHistoricalProgress).length,matchingHistoricalWindows:seamDiagnostics.filter(r=>r.matchesHistoricalAfterLegacy===true).length,seams:seamDiagnostics};
+    // Evaluate both predeclared safety policies on the identical live decodes.
+    // The existing release gate remains unchanged; neither candidate is production code.
+    const policies=['guarded','strict'].map(policy=>{
+      let previous=null,history='';const results=[],reasons={};
+      for(const row of rows){
+        const r=guardedSeam(previous,row,history,policy);results.push({...r,startSeconds:row.start/16000});
+        if(r.text)history=seamNormalize(history+' '+r.text).split(/\s+/u).slice(-42).join(' ');
+        reasons[r.reason]=(reasons[r.reason]||0)+1;previous=row;
+      }
+      const measured=score(seamNormalize(results.map(r=>r.text).join(' ')),liveSeconds);
+      return {policy,...measured,regression:measured.wer>before.wer||measured.cer>before.cer,reasons,seams:results.map(({startSeconds,removed,candidate,reason,review,timing})=>({startSeconds,removed,candidate,reason,review,timing}))};
+    });
+    const diagnostics={rawUnmerged:score(rows.map(r=>r.rawText).join(' '),legacyAssemblyOnLiveDecodes:score(legacyNormalize(assembled.join(' ')),liveSeconds),legacyWordsRemoved:removed,comparedWindows:seamDiagnostics.filter(r=>r.hasHistoricalProgress).length,matchingHistoricalWindows:seamDiagnostics.filter(r=>r.matchesHistoricalAfterLegacy===true).length,seams:seamDiagnostics,experimentalPolicies:policies};
     return {config,pcmSha256,referenceWords:words(reference).length,durationSeconds:audio.length/16000,
       preparationSeconds:preparation.seconds,baseline:before,live:after,diagnostics,
       windows:rows.map(r=>({start:r.start/16000,end:r.end/16000,seconds:r.seconds,trimmedWords:r.trimmedWords,needsReview:r.boundaryReview})),

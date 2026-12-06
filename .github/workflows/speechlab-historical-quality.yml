@@ -6,6 +6,10 @@ on:
       - '.github/workflows/speechlab-historical-quality.yml'
       - 'tools/historical-quality-benchmark.mjs'
       - 'tools/prepare-fleurs-expanded.py'
+      - 'tools/guarded-seam-candidate*.mjs'
+      - 'live-transcription-core.mjs'
+      - 'live-transcription-session-worker.mjs'
+      - 'transcription-*.js'
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,6 +36,8 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium
+      - name: Guarded seam candidate unit cases (not product code)
+        run: node --test tools/guarded-seam-candidate.test.mjs
       - name: Prepare 24 fixed public Russian clips
         run: python tools/prepare-fleurs-expanded.py
       - name: Real historical vs live inference on identical PCM
