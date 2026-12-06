@@ -102,6 +102,106 @@ function timeEvidence(previous,current,n,overlapStart,overlapEnd){
   if(tokens(suffix.map(s=>s.text).join(' ')).length<n||tokens(prefix.map(s=>s.text).join(' ')).length<n)return 'contradicted';
   return 'overlap';
 }
+// SL2-QA-05: a lexical candidate whose incoming words are carried ONLY by
+// decoder segments lying inside the shared audio interval is a second decode
+// of the same sound, not a new utterance: the audio for a genuine repetition
+// would have to lie after the earlier window ends. The adjacent committed side
+// must itself be the matched suffix and intersect the shared interval. The
+// incoming span must end exactly at a segment boundary, so no new words of a
+// crossing segment are touched. Raw alternative and review flag are retained.
+const CONTAINED_TOLERANCE=0.5;
+const strictCritical=t=>symbolic(t)||numeric.test(key(t))||unit.test(key(t));
+const negations=list=>list.filter(t=>negation.test(key(t))||/^не\p{L}{3,}/u.test(key(t))).length;
+const capitals=list=>list.filter(t=>/^[«"'(]*[А-ЯЁA-Z]/u.test(t)).map(key).sort().join(' ');
+const sameCritical=(a,b)=>a.filter(strictCritical).map(signature).sort().join('|')===b.filter(strictCritical).map(signature).sort().join('|')&&negations(a)===negations(b);
+function segmentTokens(row,raw){
+  const text=raw?(row.rawText??row.text):row.text;
+  const chunks=raw?(row.rawChunks||row.chunks):row.chunks;
+  if(!Array.isArray(chunks)||!chunks.length||normalize(chunks.map(s=>s.text).join(' '))!==normalize(text))return null;
+  let last=-Infinity;const all=[];
+  for(let k=0;k<chunks.length;k++){
+    const [a,b]=chunks[k].timestamp||[];
+    if(!Number.isFinite(a)||!Number.isFinite(b)||a>=b||a<last||
+      a<row.start/16000-1e-6||b>row.end/16000+1e-6)return null;
+    last=a;
+    for(const word of tokens(chunks[k].text))all.push({word,a,b,k});
+  }
+  return all;
+}
+function containedRepeat(previous,current,tail,n,from,to){
+  if(previous?.precision!=='segment'||current?.precision!=='segment')return false;
+  const left=segmentTokens(previous,false),right=segmentTokens(current,true);
+  if(!left||!right||left.length<n||right.length<n)return false;
+  const suffix=left.slice(-n),prefix=right.slice(0,n);
+  if(right.length>n&&right[n].k===right[n-1].k)return false;
+  if(!suffix.every((t,i)=>t.word===tail[i]&&t.b>from&&t.a<to))return false;
+  if(!prefix.every(t=>t.a>=from-CONTAINED_TOLERANCE&&t.b<=to+CONTAINED_TOLERANCE))return false;
+  // Same audio, but a different number, amount, sign or negation is a
+  // meaning conflict: keep both readings visible rather than choose one.
+  return sameCritical(tail,prefix.map(t=>t.word));
+}
+// Weaker temporal evidence for a whole-utterance or non-critical protected
+// disagreement: the incoming copy starts inside the shared audio while the
+// committed copy's last segment reaches into it, so the copies overlap in time
+// (one voice cannot utter two different copies simultaneously). A genuine
+// repetition starting after the overlap (SL2-QA-04) is never matched here.
+// Numbers, amounts, units, signs and negations must agree as multisets.
+function startsInOverlap(previous,current,tail,prefix,n,from,to){
+  if(previous?.precision!=='segment'||current?.precision!=='segment')return false;
+  const left=segmentTokens(previous,false),right=segmentTokens(current,true);
+  if(!left||!right||left.length<n||right.length<n)return false;
+  const suffix=left.slice(-n);
+  if(!suffix.every((t,i)=>t.word===tail[i]))return false;
+  if(!(suffix.at(-1).b>from&&suffix.at(-1).a<to))return false;
+  if(!(right[0].a>=from-1e-6&&right[0].a<to))return false;
+  return sameCritical(tail,prefix)&&capitals(tail)===capitals(prefix);
+}
+// SL2-QA-05: decoders re-split words at a clipped seam ("неподгласно" /
+// "не подгласно", "к усадке" / "кусадки"), which defeats positional matching.
+// Compare spans by letters with spaces removed. Removal still requires the
+// incoming copy to start inside the shared audio while the committed copy
+// reaches into it, identical numbers/amounts/units/signs, identical negation
+// count (standalone or "не-" prefix), and no capitalized-word disagreement
+// unless the incoming copy lies wholly inside the shared audio.
+const letters=list=>list.map(key).join('');
+function charDistance(a,b){
+  let row=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){const next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));row=next;}
+  return row[b.length];
+}
+function alignedSeam(previous,current,history){
+  if(previous?.precision!=='segment'||current?.precision!=='segment')return null;
+  if(!previous||current.start<=previous.start||current.start>=previous.end||!previous.text?.trim())return null;
+  const from=current.start/16000,to=Math.min(previous.end,current.end)/16000;
+  const left=segmentTokens(previous,false),right=segmentTokens(current,true),hist=tokens(history);
+  if(!left||!right||!left.length||!right.length)return null;
+  if(!(right[0].a>=from-1e-6&&right[0].a<to))return null;
+  for(let k=Math.min(22,right.length);k>=3;k--){
+    const prefix=right.slice(0,k).map(t=>t.word),b=letters(prefix);
+    if(b.length<12)continue;
+    // Up to two committed words at the very end of the earlier window may be
+    // a clipped fragment ("... в тайбе и в" / "в тайбе 2007 году"). They are
+    // only skipped for matching, never deleted, and must sit in the final
+    // segment that reaches the earlier window's end.
+    for(let skip=0;skip<=2;skip++){
+    if(skip&&!(left.length>skip&&left.slice(-skip).every(t=>/^\p{L}+$/u.test(t.word)&&t.b>=previous.end/16000-CONTAINED_TOLERANCE&&t.k===left.at(-1).k)))break;
+    const body=left.slice(0,left.length-skip),hb=hist.length-skip;
+    for(let m=Math.min(22,body.length,hb,k+2);m>=Math.max(3,k-2);m--){
+      const suffix=body.slice(-m);
+      if(!suffix.every((t,i)=>t.word===hist[hb-m+i]))continue;
+      if(!(suffix.at(-1).b>from&&suffix.at(-1).a<to))continue;
+      const tail=suffix.map(t=>t.word),a=letters(tail);
+      if(charDistance(a,b)>Math.floor(.2*Math.max(a.length,b.length)))continue;
+      if(a.slice(0,4)!==b.slice(0,4)||a.slice(-4)!==b.slice(-4))continue;
+      if(!sameCritical(tail,prefix))continue;
+      const inside=prefix.length&&right.slice(0,k).every(t=>t.a>=from-CONTAINED_TOLERANCE&&t.b<=to+CONTAINED_TOLERANCE);
+      if(capitals(tail)!==capitals(prefix)&&!inside)continue;
+      return {removed:k,matched:m,skipped:skip};
+    }
+    }
+  }
+  return null;
+}
 export function guardedSeam(previous,current,history='',policy='guarded'){
   const right=tokens(current.rawText??current.text),left=tokens(history);
   const n=historicalCount(left,right);
@@ -110,12 +210,15 @@ export function guardedSeam(previous,current,history='',policy='guarded'){
   if(!previous||current.start<=previous.start||current.start>=previous.end)return unchanged('no-temporal-overlap');
   if(!previous.text?.trim())return unchanged('no-adjacent-text');
   const end=Math.min(previous.end,current.end),start=current.start;
-  if(n>=right.length)return unchanged('whole-utterance');
   const tail=left.slice(-n),prefix=right.slice(0,n);
+  const contained=()=>({text:right.slice(n).join(' '),removed:n,candidate:n,reason:'contained-repeat-review',review:true,timing:'contained',rawText:current.rawText??current.text});
+  const overlapEvidence=()=>policy!=='strict'&&(containedRepeat(previous,current,tail,n,start/16000,end/16000)||
+    startsInOverlap(previous,current,tail,prefix,n,start/16000,end/16000));
+  if(n>=right.length)return overlapEvidence()?contained():unchanged('whole-utterance');
   const mismatches=tail.map((v,i)=>({left:v,right:prefix[i],same:key(v)===key(prefix[i]),close:closeWord(key(v),key(prefix[i]))})).filter(x=>!x.same);
   const protectedConflict=tail.some((v,i)=>protectedDifference(v,prefix[i]));
   const dashReview=protectedConflict&&dashSeamEvidence(previous,current,tail,prefix,start/16000,end/16000);
-  if(protectedConflict&&!dashReview)return unchanged('protected-disagreement');
+  if(protectedConflict&&!dashReview)return overlapEvidence()?contained():unchanged('protected-disagreement');
   const timing=timeEvidence(previous,current,n,start/16000,end/16000);
   if(timing==='contradicted')return unchanged('timing-contradiction');
   if(timing==='unavailable')return unchanged('missing-timing');
@@ -277,7 +380,11 @@ export function mergeWindow(previous,current,history=previous?.text||''){
     const shortAmbiguity=previous&&decision.reason==='no-match'&&
       current.start>previous.start&&current.start<previous.end&&
       clippedPrefix(previous,current,normalizedWords(current.text))>0;
-    return renderGuarded(current,decision,decision.review||!!shortAmbiguity,'guarded-v1');
+    if(!decision.removed&&decision.reason!=='no-temporal-overlap'&&decision.reason!=='missing-timing'){
+      const aligned=alignedSeam(previous,current,history);
+      if(aligned)return renderGuarded(current,{removed:aligned.removed,reason:'aligned-overlap-review'},true,'guarded-v2');
+    }
+    return renderGuarded(current,decision,decision.review||!!shortAmbiguity,decision.reason==='contained-repeat-review'?'guarded-v2':'guarded-v1');
   }
   const result=mergeWindowConservative(previous,current);
   const n=result.trimmedWords;

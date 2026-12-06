@@ -136,7 +136,8 @@ test('History is bounded and deterministic after reopening stored rows',()=>{
 test('Detailed full repetition and missing timestamp evidence retain text',()=>{
   const text='мы согласовали график поставки';
   const a={start:0,end:27*16000,text,precision:'segment',chunks:[{text,timestamp:[20,27]}]};
-  const b={start:23*16000,end:50*16000,text,precision:'segment',chunks:[{text,timestamp:[23,27]}]};
+  // Whole repetition extending past the shared audio is a genuine repetition.
+  const b={start:23*16000,end:50*16000,text,precision:'segment',chunks:[{text,timestamp:[28,31]}]};
   assert.equal(mergeWindow(a,b).text,text);
   const c={...b,text:text+' завтра',chunks:[]};
   const r=mergeWindow(a,c);assert.equal(r.text,c.text);assert.equal(r.boundaryReview,true);
@@ -207,4 +208,69 @@ test('Dash exception preserves real non-overlap repetition, whole utterances and
   const r=mergeWindow(p,c,mergeHistory([p]));
   assert.equal(r.text,right);assert.equal(r.trimmedWords,5);assert.equal(r.boundaryReview,true);
   assert.deepEqual(r.rawChunks,c.chunks);
+});
+
+// SL2-QA-05: second decode of the same shared audio.
+test('Whole utterance wholly inside the shared audio is a second decode: removed with review and raw alternative',()=>{
+  const text='мы согласовали график поставки';
+  const a={start:0,end:27*16000,text,precision:'segment',chunks:[{text,timestamp:[20,27]}]};
+  const b={start:23*16000,end:50*16000,text,precision:'segment',chunks:[{text,timestamp:[23,27]}]};
+  const r=mergeWindow(a,b,mergeHistory([a]));
+  assert.equal(r.text,'');assert.equal(r.trimmedWords,4);assert.equal(r.boundaryReview,true);
+  assert.equal(r.mergeReason,'contained-repeat-review');assert.equal(r.rawText,text);
+  // Decoder stretched the lone segment to the window end, but it starts in the shared audio.
+  const c={...b,chunks:[{text,timestamp:[23,49.36]}]};
+  assert.equal(mergeWindow(a,c,mergeHistory([a])).text,'');
+  // A repetition starting after the shared audio (SL2-QA-04) is kept.
+  const d={...b,chunks:[{text,timestamp:[28,49]}]};
+  assert.equal(mergeWindow(a,d,mergeHistory([a])).text,text);
+});
+test('Contained second decode with a capitalization/name variant keeps the committed reading and flags review',()=>{
+  const left='В то время как Латынзе часто используется в религиозных церемониях.';
+  const right='в то время как латынь зачастую используется в религиозных церемониях.';
+  const a={start:46*16000,end:73*16000,text:left,precision:'segment',chunks:[{text:left,timestamp:[69,73]}]};
+  const b={start:69*16000,end:96*16000,text:right+' На прошлой неделе',precision:'segment',chunks:[{text:right,timestamp:[69,73]},{text:'На прошлой неделе',timestamp:[76,80]}]};
+  const r=mergeWindow(a,b,mergeHistory([a]));
+  assert.equal(r.text,'На прошлой неделе');assert.equal(r.boundaryReview,true);assert.equal(r.rawText,b.text);
+  // The same disagreement extending past the shared audio stays.
+  const c={...b,chunks:[{text:right,timestamp:[69,76]},{text:'На прошлой неделе',timestamp:[76,80]}]};
+  assert.equal(mergeWindow(a,c,mergeHistory([a])).text,c.text);
+});
+test('Contained second decode never resolves a different number, amount, sign or negation',()=>{
+  for(const [l,r] of [['мы перевели 125000 рублей вчера','мы перевели 152000 рублей вчера'],
+    ['мы не согласовали график вчера','мы согласовали график вчера'],['счёт составил +5% за месяц','счёт составил -5% за месяц'],
+    ['мы заплатили пять тысяч рублей','мы заплатили шесть тысяч рублей']]){
+    const a={start:0,end:27*16000,text:l,precision:'segment',chunks:[{text:l,timestamp:[22,27]}]};
+    const b={start:23*16000,end:50*16000,text:r+' далее',precision:'segment',chunks:[{text:r,timestamp:[23,27]},{text:'далее',timestamp:[30,31]}]};
+    const m=mergeWindow(a,b,mergeHistory([a]));
+    assert.equal(m.text,b.text,l+' / '+r);
+  }
+});
+test('Re-split words at a seam are matched by letters within the shared audio only',()=>{
+  const left='что может привести к усадке или в очень редкий случай ожогу.';
+  const right='может привести кусадки или в очень редкий случай ожогу.';
+  const a={start:207*16000,end:234*16000,text:left,precision:'segment',chunks:[{text:left,timestamp:[226,233]}]};
+  const b={start:230*16000,end:256*16000,text:right+' Новая тема',precision:'segment',chunks:[{text:right,timestamp:[230,234]},{text:'Новая тема',timestamp:[236,240]}]};
+  const r=mergeWindow(a,b,mergeHistory([a]));
+  assert.equal(r.text,'Новая тема');assert.equal(r.mergeReason,'aligned-overlap-review');assert.equal(r.boundaryReview,true);
+  // Incoming copy starting after the shared audio: never removed.
+  const c={...b,chunks:[{text:right,timestamp:[235,236]},{text:'Новая тема',timestamp:[236,240]}]};
+  assert.equal(mergeWindow(a,c,mergeHistory([a])).text,c.text);
+  // A trailing new word is not swallowed by letter tolerance.
+  const s2='неподгласно культурному или политическому влиянию и что в свое очередь';
+  const s3='не подгласно культурному или политическому влиянию и что в свою очередь воздействует технологию';
+  const d={start:184*16000,end:211*16000,text:s2,precision:'segment',chunks:[{text:s2,timestamp:[205.8,211]}]};
+  const e={start:207*16000,end:234*16000,text:s3,precision:'segment',chunks:[{text:s3,timestamp:[207,213]}]};
+  assert.equal(mergeWindow(d,e,mergeHistory([d])).text,'воздействует технологию');
+});
+test('Clipped trailing words of the earlier window are skipped for matching, never deleted; the new year survives',()=>{
+  const left='стала горячей темой во время месяца информационных технологий в Тайбэе и в';
+  const right='горячей темой во время месяца информационных технологий в Тайбэе 2007 году.';
+  const a={start:161*16000,end:188*16000,text:left,precision:'segment',chunks:[{text:left,timestamp:[174,188]}]};
+  const b={start:184*16000,end:211*16000,text:right,precision:'segment',chunks:[{text:right,timestamp:[184,189.46]}]};
+  const r=mergeWindow(a,b,mergeHistory([a]));
+  assert.equal(r.text,'2007 году.');assert.equal(r.boundaryReview,true);assert.equal(r.rawText,right);
+  // Without a clipped final segment at the window end the fragment is not skipped.
+  const c={...a,chunks:[{text:left,timestamp:[174,184.5]}]};
+  assert.equal(mergeWindow(c,b,mergeHistory([c])).trimmedWords,0);
 });

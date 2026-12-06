@@ -9,10 +9,10 @@ const git=(cwd)=>execFileSync('git',['-C',cwd,'rev-parse','HEAD'],{encoding:'utf
 const candidate=git(root);
 if(git(root+'/test-results/historical')!==historical)throw new Error('Historical checkout mismatch');
 const sha=x=>createHash('sha256').update(x).digest('hex');
-const holdout=process.env.BENCH_HOLDOUT==='1',third=process.env.BENCH_THIRD==='1';
-if(holdout&&third)throw new Error('Conflicting corpus partitions');
-const partition=third?'third':holdout?'holdout':'calibration';
-const manifestPath='test-results/fleurs-ru-expanded/'+(third?'third-manifest.json':holdout?'holdout-manifest.json':'manifest.json');
+const holdout=process.env.BENCH_HOLDOUT==='1',third=process.env.BENCH_THIRD==='1',fourth=process.env.BENCH_FOURTH==='1';
+if([holdout,third,fourth].filter(Boolean).length>1)throw new Error('Conflicting corpus partitions');
+const partition=fourth?'fourth':third?'third':holdout?'holdout':'calibration';
+const manifestPath='test-results/fleurs-ru-expanded/'+(fourth?'fourth-manifest.json':third?'third-manifest.json':holdout?'holdout-manifest.json':'manifest.json');
 const manifestBytes=await readFile(root+'/'+manifestPath),manifest=JSON.parse(manifestBytes);
 if(manifest.revision!=='70bb2e84b976b7e960aa89f1c648e09c59f894dd'||manifest.samples.length!==24)throw new Error('Expanded corpus mismatch');
 if(third){
@@ -22,6 +22,14 @@ if(third){
     sha(manifestBytes)!==expected||frozen.samples.length!==24||manifest.partition!=='third'||
     manifest.samples.some((s,i)=>['file','sha256','referenceSha256','datasetLabel'].some(k=>s[k]!==frozen.samples[i][k])))
     throw new Error('Frozen third corpus changed; stop before inference');
+}
+if(fourth){
+  const frozen=JSON.parse(await readFile(root+'/docs/speechlab-fourth-manifest-evidence.json','utf8'));
+  const expected='f023b3a7263d7bb711ce8facba571d5dedd3b4b5c2f0e5bdbba56c341d0caae3';
+  if(frozen.status!=='READY_NO_INFERENCE'||frozen.manifestSha256!==expected||
+    sha(manifestBytes)!==expected||frozen.samples.length!==24||manifest.partition!=='fourth'||
+    manifest.samples.some((s,i)=>['file','sha256','referenceSha256','datasetLabel'].some(k=>s[k]!==frozen.samples[i][k])))
+    throw new Error('Frozen fourth corpus changed; stop before inference');
 }
 if(holdout){
   const prior=JSON.parse(await readFile(root+'/test-results/fleurs-ru-expanded/manifest.json','utf8'));
@@ -39,7 +47,7 @@ try{
   const context=await browser.newContext({serviceWorkers:'block'}),page=await context.newPage();
   context.on('request',r=>{const target=new URL(r.url());if(['http:','https:'].includes(target.protocol)&&target.origin!==url)external.push({host:target.host,method:r.method(),body:!!r.postDataBuffer()});});
   await page.goto(url+'/?offline=0');
-  const metrics=await page.evaluate(async({samples})=>{
+  const metrics=await page.evaluate(async({samples,dump})=>{
     const {nextWindow,mergeWindow,mergeHistory}=await import('./live-transcription-core.mjs');
     const {guardedSeam,normalize:seamNormalize}=await import('./tools/guarded-seam-candidate.mjs');
     const config={modelId:'onnx-community/whisper-base',preferredDevice:'wasm',language:'russian',
@@ -167,12 +175,14 @@ try{
       return {policy,...measured,regression:measured.wer>before.wer||measured.cer>before.cer,reasons,seams:results.map(({startSeconds,removed,candidate,reason,review,timing})=>({startSeconds,removed,candidate,reason,review,timing}))};
     });
     const diagnostics={rawUnmerged:score(rows.map(r=>r.rawText).join(' '),liveSeconds),legacyAssemblyOnLiveDecodes:score(legacyNormalize(assembled.join(' ')),liveSeconds),legacyWordsRemoved:removed,comparedWindows:seamDiagnostics.filter(r=>r.hasHistoricalProgress).length,matchingHistoricalWindows:seamDiagnostics.filter(r=>r.matchesHistoricalAfterLegacy===true).length,seams:seamDiagnostics,experimentalPolicies:policies};
-    return {config,pcmSha256,referenceWords:words(reference).length,durationSeconds:audio.length/16000,
+    const seamDump=dump?rows.map(r=>({start:r.start/16000,end:r.end/16000,rawChunks:r.rawChunks,text:r.text,mergeReason:r.mergeReason})):undefined;
+    return {seamDump,config,pcmSha256,referenceWords:words(reference).length,durationSeconds:audio.length/16000,
       preparationSeconds:preparation.seconds,baseline:before,live:after,diagnostics,
       windows:rows.map(r=>({start:r.start/16000,end:r.end/16000,seconds:r.seconds,trimmedWords:r.trimmedWords,needsReview:r.boundaryReview,mergeReason:r.mergeReason,mergePolicy:r.mergePolicy})),
       qualityRegression:after.wer>before.wer||after.cer>before.cer,
       scope:'24 concatenated public read-speech clips with 250 ms silence; no natural meetings, overlapping speakers or guaranteed speaker identities. One warm-cache comparison. CER includes normalized spaces.'};
-  },{samples:manifest.samples});
+  },{samples:manifest.samples,dump:process.env.BENCH_DUMP==="1"});
+  if(metrics.seamDump){await mkdir(root+"/test-results/metrics",{recursive:true});await writeFile(root+"/test-results/metrics/seam-dump-"+partition+".json",JSON.stringify(metrics.seamDump,null,1));delete metrics.seamDump;}
   if(!third&&!holdout&&metrics.pcmSha256!=='7fe718c681ad415e670337b855f80ed58fc58e86a9a6ba2640753a3ca307180c')throw new Error('Original calibration PCM changed');
   if(holdout&&metrics.pcmSha256!=='93e3677f0f04d54a60e6a5bd89853683d12465cd10d47df8985560e60b21c2d6')throw new Error('Original holdout PCM changed');
   const result={candidate,historical,corpusPartition:partition,manifestSha256:sha(manifestBytes),corpusRevision:manifest.revision,corpusLicense:manifest.license,
@@ -180,7 +190,7 @@ try{
     browser:browser.version(),node:process.version,platform:process.platform,arch:process.arch,...metrics,
     externalNetwork:{requests:external.length,hosts:[...new Set(external.map(r=>r.host))],uploads:external.filter(r=>r.body||!['GET','HEAD'].includes(r.method)).length}};
   await mkdir(root+'/test-results/metrics',{recursive:true});
-  await writeFile(root+'/test-results/metrics/historical-fleurs-'+(third?'third':holdout?'holdout':'expanded')+'.json',JSON.stringify(result,null,2)+'\n');
+  await writeFile(root+'/test-results/metrics/historical-fleurs-'+(fourth?'fourth':third?'third':holdout?'holdout':'expanded')+'.json',JSON.stringify(result,null,2)+'\n');
   console.log(JSON.stringify(result,null,2));
   if(result.externalNetwork.uploads)process.exitCode=3;
   else if(result.qualityRegression)process.exitCode=2;
