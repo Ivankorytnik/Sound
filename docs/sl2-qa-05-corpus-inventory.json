@@ -1,0 +1,15 @@
+{
+  "scope": "Frozen manifest records only; no audio decode or inference",
+  "partitions": {
+    "calibration": 24,
+    "holdout": 24,
+    "third": 24,
+    "fourth": 24
+  },
+  "unique": {
+    "file": 96,
+    "sha256": 96,
+    "referenceSha256": 96
+  },
+  "fourthStatus": "READY_NO_INFERENCE"
+}

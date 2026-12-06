@@ -1,0 +1,1265 @@
+{
+  "candidate": "59590bc145ee5533e66caf97cfe8551a5d4b8fec",
+  "config": {
+    "modelId": "onnx-community/whisper-base",
+    "preferredDevice": "wasm",
+    "language": "russian",
+    "quality": "accurate",
+    "chunkSeconds": 27,
+    "overlapSeconds": 4,
+    "useVad": true,
+    "vadThreshold": 0.0035,
+    "detailedTimestamps": true,
+    "cleanup": "standard"
+  },
+  "pcmSha256": "4210299df8db9e927107581554716e5250cec8fa5737c4b34a2dbd43f7948f84",
+  "durationSeconds": 256.43,
+  "windows": [
+    {
+      "start": 0,
+      "end": 27,
+      "reason": "no-match",
+      "trimmed": 0,
+      "rawWords": 53
+    },
+    {
+      "start": 23,
+      "end": 50,
+      "reason": "whole-utterance",
+      "trimmed": 0,
+      "rawWords": 7
+    },
+    {
+      "start": 46,
+      "end": 73,
+      "reason": "no-match",
+      "trimmed": 0,
+      "rawWords": 50
+    },
+    {
+      "start": 69,
+      "end": 96,
+      "reason": "protected-disagreement",
+      "trimmed": 0,
+      "rawWords": 33
+    }
+  ],
+  "inferenceSeconds": 22.300400000000003,
+  "probeSeconds": 36.59180000000002,
+  "conflicts": [
+    {
+      "startSeconds": 23,
+      "sharedEnd": 27,
+      "candidateWords": 7,
+      "reason": "whole-utterance",
+      "rawDifferences": [],
+      "sameRawPhrase": true,
+      "leftBoundary": {
+        "valid": true,
+        "tokenCount": 7,
+        "spans": [
+          [
+            21.6,
+            24.88
+          ],
+          [
+            21.6,
+            24.88
+          ],
+          [
+            21.6,
+            24.88
+          ],
+          [
+            21.6,
+            24.88
+          ],
+          [
+            21.6,
+            24.88
+          ],
+          [
+            24.88,
+            25.68
+          ],
+          [
+            24.88,
+            25.68
+          ]
+        ],
+        "fullyInside": 2,
+        "intersects": 7,
+        "before": 0,
+        "after": 0
+      },
+      "rightBoundary": {
+        "valid": true,
+        "tokenCount": 7,
+        "spans": [
+          [
+            23,
+            49.36
+          ],
+          [
+            23,
+            49.36
+          ],
+          [
+            23,
+            49.36
+          ],
+          [
+            23,
+            49.36
+          ],
+          [
+            23,
+            49.36
+          ],
+          [
+            23,
+            49.36
+          ],
+          [
+            23,
+            49.36
+          ]
+        ],
+        "fullyInside": 0,
+        "intersects": 7,
+        "before": 0,
+        "after": 0
+      },
+      "referenceShared": {
+        "scope": "Full intersecting public reference clips only, no word-level localization or selection",
+        "clipCount": 1,
+        "referenceWords": 18,
+        "left": {
+          "exactOccurrences": 0,
+          "minTokenEditDistance": 1
+        },
+        "right": {
+          "exactOccurrences": 0,
+          "minTokenEditDistance": 1
+        },
+        "differences": []
+      },
+      "referenceContext": {
+        "scope": "Full intersecting public reference clips only, no word-level localization or selection",
+        "clipCount": 2,
+        "referenceWords": 40,
+        "left": {
+          "exactOccurrences": 0,
+          "minTokenEditDistance": 1
+        },
+        "right": {
+          "exactOccurrences": 0,
+          "minTokenEditDistance": 1
+        },
+        "differences": []
+      },
+      "clipEvidence": [
+        {
+          "from": 16.57,
+          "to": 27.19,
+          "shared": true,
+          "comparison": {
+            "scope": "Full intersecting public reference clips only, no word-level localization or selection",
+            "clipCount": 1,
+            "referenceWords": 18,
+            "left": {
+              "exactOccurrences": 0,
+              "minTokenEditDistance": 1
+            },
+            "right": {
+              "exactOccurrences": 0,
+              "minTokenEditDistance": 1
+            },
+            "differences": []
+          }
+        },
+        {
+          "from": 27.44,
+          "to": 41.3,
+          "shared": false,
+          "comparison": {
+            "scope": "Full intersecting public reference clips only, no word-level localization or selection",
+            "clipCount": 1,
+            "referenceWords": 22,
+            "left": {
+              "exactOccurrences": 0,
+              "minTokenEditDistance": 6
+            },
+            "right": {
+              "exactOccurrences": 0,
+              "minTokenEditDistance": 6
+            },
+            "differences": []
+          }
+        }
+      ],
+      "crops": [
+        {
+          "name": "before",
+          "from": 18,
+          "to": 23,
+          "seconds": 3.696300000000003,
+          "skipped": false,
+          "meta": {
+            "device": "wasm",
+            "modelId": "onnx-community/whisper-base",
+            "totalChunks": 1,
+            "skipped": 0,
+            "retried": 0,
+            "quality": "accurate",
+            "recoveries": []
+          },
+          "noVad": null,
+          "acoustic": {
+            "samples": 80000,
+            "seconds": 5,
+            "rms": 0.015199455621535511,
+            "peak": 0.24976888298988342,
+            "frames": 250,
+            "activeFrames": 139,
+            "frameSeconds": 0.02,
+            "diagnosticThreshold": 0.0035
+          },
+          "comparison": {
+            "left": {
+              "context": 0,
+              "within": 0,
+              "valid": true
+            },
+            "right": {
+              "context": 0,
+              "within": 0,
+              "valid": true
+            },
+            "contextual": "neither",
+            "located": "neither"
+          },
+          "segmentIntervals": [
+            {
+              "timestamp": [
+                18,
+                22.9
+              ],
+              "words": 11
+            }
+          ],
+          "criticalTokens": []
+        },
+        {
+          "name": "shared",
+          "from": 23,
+          "to": 27,
+          "seconds": 3.372199999999997,
+          "skipped": false,
+          "meta": {
+            "device": "wasm",
+            "modelId": "onnx-community/whisper-base",
+            "totalChunks": 1,
+            "skipped": 0,
+            "retried": 0,
+            "quality": "accurate",
+            "recoveries": []
+          },
+          "noVad": null,
+          "acoustic": {
+            "samples": 64000,
+            "seconds": 4,
+            "rms": 0.013439414355360804,
+            "peak": 0.23137232661247253,
+            "frames": 200,
+            "activeFrames": 109,
+            "frameSeconds": 0.02,
+            "diagnosticThreshold": 0.0035
+          },
+          "comparison": {
+            "left": {
+              "context": 1,
+              "within": 1,
+              "valid": true
+            },
+            "right": {
+              "context": 1,
+              "within": 1,
+              "valid": true
+            },
+            "contextual": "both",
+            "located": "both"
+          },
+          "segmentIntervals": [
+            {
+              "timestamp": [
+                23,
+                25.66
+              ],
+              "words": 7
+            }
+          ],
+          "criticalTokens": []
+        },
+        {
+          "name": "after",
+          "from": 27,
+          "to": 32,
+          "seconds": 3.3132000000000117,
+          "skipped": false,
+          "meta": {
+            "device": "wasm",
+            "modelId": "onnx-community/whisper-base",
+            "totalChunks": 1,
+            "skipped": 0,
+            "retried": 0,
+            "quality": "accurate",
+            "recoveries": []
+          },
+          "noVad": null,
+          "acoustic": {
+            "samples": 80000,
+            "seconds": 5,
+            "rms": 0.008003027180942646,
+            "peak": 0.07562083750963211,
+            "frames": 250,
+            "activeFrames": 90,
+            "frameSeconds": 0.02,
+            "diagnosticThreshold": 0.0035
+          },
+          "comparison": {
+            "left": {
+              "context": 0,
+              "within": 0,
+              "valid": true
+            },
+            "right": {
+              "context": 0,
+              "within": 0,
+              "valid": true
+            },
+            "contextual": "neither",
+            "located": "neither"
+          },
+          "segmentIntervals": [
+            {
+              "timestamp": [
+                27,
+                32
+              ],
+              "words": 5
+            }
+          ],
+          "criticalTokens": []
+        },
+        {
+          "name": "context3",
+          "from": 20,
+          "to": 30,
+          "seconds": 3.7806999999999973,
+          "skipped": false,
+          "meta": {
+            "device": "wasm",
+            "modelId": "onnx-community/whisper-base",
+            "totalChunks": 1,
+            "skipped": 0,
+            "retried": 0,
+            "quality": "accurate",
+            "recoveries": []
+          },
+          "noVad": null,
+          "acoustic": {
+            "samples": 160000,
+            "seconds": 10,
+            "rms": 0.011693764166352994,
+            "peak": 0.23137232661247253,
+            "frames": 500,
+            "activeFrames": 224,
+            "frameSeconds": 0.02,
+            "diagnosticThreshold": 0.0035
+          },
+          "comparison": {
+            "left": {
+              "context": 1,
+              "within": 0,
+              "valid": true
+            },
+            "right": {
+              "context": 1,
+              "within": 0,
+              "valid": true
+            },
+            "contextual": "both",
+            "located": "neither"
+          },
+          "segmentIntervals": [
+            {
+              "timestamp": [
+                20,
+                23.72
+              ],
+              "words": 8
+            },
+            {
+              "timestamp": [
+                23.72,
+                25.68
+              ],
+              "words": 6
+            }
+          ],
+          "criticalTokens": []
+        },
+        {
+          "name": "context5",
+          "from": 18,
+          "to": 32,
+          "seconds": 4.106600000000006,
+          "skipped": false,
+          "meta": {
+            "device": "wasm",
+            "modelId": "onnx-community/whisper-base",
+            "totalChunks": 1,
+            "skipped": 0,
+            "retried": 0,
+            "quality": "accurate",
+            "recoveries": []
+          },
+          "noVad": null,
+          "acoustic": {
+            "samples": 224000,
+            "seconds": 14,
+            "rms": 0.012529482115366319,
+            "peak": 0.24976888298988342,
+            "frames": 700,
+            "activeFrames": 338,
+            "frameSeconds": 0.02,
+            "diagnosticThreshold": 0.0035
+          },
+          "comparison": {
+            "left": {
+              "context": 1,
+              "within": 0,
+              "valid": true
+            },
+            "right": {
+              "context": 1,
+              "within": 0,
+              "valid": true
+            },
+            "contextual": "both",
+            "located": "neither"
+          },
+          "segmentIntervals": [
+            {
+              "timestamp": [
+                18,
+                27
+              ],
+              "words": 19
+            }
+          ],
+          "criticalTokens": []
+        }
+      ]
+    },
+    {
+      "startSeconds": 69,
+      "sharedEnd": 73,
+      "candidateWords": 10,
+      "reason": "protected-disagreement",
+      "rawDifferences": [
+        {
+          "index": 0,
+          "left": {
+            "letters": 1,
+            "digits": 0,
+            "numberWord": false,
+            "unitOrMonth": false,
+            "negation": false,
+            "capitalized": true,
+            "allCaps": false,
+            "marks": []
+          },
+          "right": {
+            "letters": 1,
+            "digits": 0,
+            "numberWord": false,
+            "unitOrMonth": false,
+            "negation": false,
+            "capitalized": false,
+            "allCaps": false,
+            "marks": []
+          },
+          "sameLexical": true,
+          "sameCaseFold": true,
+          "sameDigits": true
+        },
+        {
+          "index": 4,
+          "left": {
+            "letters": 5,
+            "digits": 0,
+            "numberWord": false,
+            "unitOrMonth": false,
+            "negation": false,
+            "capitalized": true,
+            "allCaps": false,
+            "marks": []
+          },
+          "right": {
+            "letters": 6,
+            "digits": 0,
+            "numberWord": false,
+            "unitOrMonth": false,
+            "negation": false,
+            "capitalized": false,
+            "allCaps": false,
+            "marks": []
+          },
+          "sameLexical": false,
+          "sameCaseFold": false,
+          "sameDigits": true
+        }
+      ],
+      "sameRawPhrase": false,
+      "leftBoundary": {
+        "valid": true,
+        "tokenCount": 10,
+        "spans": [
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ]
+        ],
+        "fullyInside": 10,
+        "intersects": 10,
+        "before": 0,
+        "after": 0
+      },
+      "rightBoundary": {
+        "valid": true,
+        "tokenCount": 10,
+        "spans": [
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ],
+          [
+            69,
+            73
+          ]
+        ],
+        "fullyInside": 10,
+        "intersects": 10,
+        "before": 0,
+        "after": 0
+      },
+      "referenceShared": {
+        "scope": "Full intersecting public reference clips only, no word-level localization or selection",
+        "clipCount": 1,
+        "referenceWords": 22,
+        "left": {
+          "exactOccurrences": 0,
+          "minTokenEditDistance": 1
+        },
+        "right": {
+          "exactOccurrences": 1,
+          "minTokenEditDistance": 0
+        },
+        "differences": [
+          {
+            "index": 4,
+            "leftShape": {
+              "present": true,
+              "digits": 0,
+              "sign": false,
+              "currency": false,
+              "percent": false,
+              "betweenDigits": false
+            },
+            "rightShape": {
+              "present": true,
+              "digits": 0,
+              "sign": false,
+              "currency": false,
+              "percent": false,
+              "betweenDigits": false
+            },
+            "leftSymbols": [],
+            "rightSymbols": [],
+            "sameLetters": false,
+            "sameNonemptyDigitSequence": false,
+            "leftTokenOccurrences": 0,
+            "rightTokenOccurrences": 1
+          }
+        ]
+      },
+      "referenceContext": {
+        "scope": "Full intersecting public reference clips only, no word-level localization or selection",
+        "clipCount": 2,
+        "referenceWords": 44,
+        "left": {
+          "exactOccurrences": 0,
+          "minTokenEditDistance": 1
+        },
+        "right": {
+          "exactOccurrences": 1,
+          "minTokenEditDistance": 0
+        },
+        "differences": [
+          {
+            "index": 4,
+            "leftShape": {
+              "present": true,
+              "digits": 0,
+              "sign": false,
+              "currency": false,
+              "percent": false,
+              "betweenDigits": false
+            },
+            "rightShape": {
+              "present": true,
+              "digits": 0,
+              "sign": false,
+              "currency": false,
+              "percent": false,
+              "betweenDigits": false
+            },
+            "leftSymbols": [],
+            "rightSymbols": [],
+            "sameLetters": false,
+            "sameNonemptyDigitSequence": false,
+            "leftTokenOccurrences": 0,
+            "rightTokenOccurrences": 1
+          }
+        ]
+      },
+      "clipEvidence": [
+        {
+          "from": 61.49,
+          "to": 73.97,
+          "shared": true,
+          "comparison": {
+            "scope": "Full intersecting public reference clips only, no word-level localization or selection",
+            "clipCount": 1,
+            "referenceWords": 22,
+            "left": {
+              "exactOccurrences": 0,
+              "minTokenEditDistance": 1
+            },
+            "right": {
+              "exactOccurrences": 1,
+              "minTokenEditDistance": 0
+            },
+            "differences": [
+              {
+                "index": 4,
+                "leftShape": {
+                  "present": true,
+                  "digits": 0,
+                  "sign": false,
+                  "currency": false,
+                  "percent": false,
+                  "betweenDigits": false
+                },
+                "rightShape": {
+                  "present": true,
+                  "digits": 0,
+                  "sign": false,
+                  "currency": false,
+                  "percent": false,
+                  "betweenDigits": false
+                },
+                "leftSymbols": [],
+                "rightSymbols": [],
+                "sameLetters": false,
+                "sameNonemptyDigitSequence": false,
+                "leftTokenOccurrences": 0,
+                "rightTokenOccurrences": 1
+              }
+            ]
+          }
+        },
+        {
+          "from": 74.22,
+          "to": 91.98,
+          "shared": false,
+          "comparison": {
+            "scope": "Full intersecting public reference clips only, no word-level localization or selection",
+            "clipCount": 1,
+            "referenceWords": 22,
+            "left": {
+              "exactOccurrences": 0,
+              "minTokenEditDistance": 10
+            },
+            "right": {
+              "exactOccurrences": 0,
+              "minTokenEditDistance": 10
+            },
+            "differences": [
+              {
+                "index": 4,
+                "leftShape": {
+                  "present": true,
+                  "digits": 0,
+                  "sign": false,
+                  "currency": false,
+                  "percent": false,
+                  "betweenDigits": false
+                },
+                "rightShape": {
+                  "present": true,
+                  "digits": 0,
+                  "sign": false,
+                  "currency": false,
+                  "percent": false,
+                  "betweenDigits": false
+                },
+                "leftSymbols": [],
+                "rightSymbols": [],
+                "sameLetters": false,
+                "sameNonemptyDigitSequence": false,
+                "leftTokenOccurrences": 0,
+                "rightTokenOccurrences": 0
+              }
+            ]
+          }
+        }
+      ],
+      "crops": [
+        {
+          "name": "before",
+          "from": 64,
+          "to": 69,
+          "seconds": 0.0011999999999970897,
+          "skipped": true,
+          "meta": {
+            "device": null,
+            "modelId": null,
+            "totalChunks": 1,
+            "skipped": 1,
+            "retried": 0,
+            "quality": "accurate",
+            "recoveries": []
+          },
+          "noVad": {
+            "diagnosticOnly": true,
+            "seconds": 3.461600000000006,
+            "meta": {
+              "device": "wasm",
+              "modelId": "onnx-community/whisper-base",
+              "totalChunks": 1,
+              "skipped": 0,
+              "retried": 0,
+              "quality": "accurate",
+              "recoveries": []
+            },
+            "comparison": {
+              "left": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              },
+              "right": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              },
+              "contextual": "neither",
+              "located": "neither"
+            },
+            "segmentIntervals": [
+              {
+                "timestamp": [
+                  64,
+                  68.8
+                ],
+                "words": 9
+              }
+            ],
+            "criticalTokens": [
+              {
+                "index": 4,
+                "left": {
+                  "context": 0,
+                  "within": 0,
+                  "valid": true
+                },
+                "right": {
+                  "context": 0,
+                  "within": 0,
+                  "valid": true
+                }
+              }
+            ]
+          },
+          "acoustic": {
+            "samples": 80000,
+            "seconds": 5,
+            "rms": 0.002138946761521762,
+            "peak": 0.024398213252425194,
+            "frames": 250,
+            "activeFrames": 26,
+            "frameSeconds": 0.02,
+            "diagnosticThreshold": 0.0035
+          },
+          "comparison": {
+            "left": {
+              "context": 0,
+              "within": 0,
+              "valid": true
+            },
+            "right": {
+              "context": 0,
+              "within": 0,
+              "valid": true
+            },
+            "contextual": "neither",
+            "located": "neither"
+          },
+          "segmentIntervals": [],
+          "criticalTokens": [
+            {
+              "index": 4,
+              "left": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              },
+              "right": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              }
+            }
+          ]
+        },
+        {
+          "name": "shared",
+          "from": 69,
+          "to": 73,
+          "seconds": 0.0005999999999912689,
+          "skipped": true,
+          "meta": {
+            "device": null,
+            "modelId": null,
+            "totalChunks": 1,
+            "skipped": 1,
+            "retried": 0,
+            "quality": "accurate",
+            "recoveries": []
+          },
+          "noVad": {
+            "diagnosticOnly": true,
+            "seconds": 3.536,
+            "meta": {
+              "device": "wasm",
+              "modelId": "onnx-community/whisper-base",
+              "totalChunks": 1,
+              "skipped": 0,
+              "retried": 0,
+              "quality": "accurate",
+              "recoveries": []
+            },
+            "comparison": {
+              "left": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              },
+              "right": {
+                "context": 1,
+                "within": 1,
+                "valid": true
+              },
+              "contextual": "right-only",
+              "located": "right-only"
+            },
+            "segmentIntervals": [
+              {
+                "timestamp": [
+                  69,
+                  73
+                ],
+                "words": 10
+              }
+            ],
+            "criticalTokens": [
+              {
+                "index": 4,
+                "left": {
+                  "context": 0,
+                  "within": 0,
+                  "valid": true
+                },
+                "right": {
+                  "context": 1,
+                  "within": 1,
+                  "valid": true
+                }
+              }
+            ]
+          },
+          "acoustic": {
+            "samples": 64000,
+            "seconds": 4,
+            "rms": 0.0021192859125500436,
+            "peak": 0.01666048727929592,
+            "frames": 200,
+            "activeFrames": 17,
+            "frameSeconds": 0.02,
+            "diagnosticThreshold": 0.0035
+          },
+          "comparison": {
+            "left": {
+              "context": 0,
+              "within": 0,
+              "valid": true
+            },
+            "right": {
+              "context": 0,
+              "within": 0,
+              "valid": true
+            },
+            "contextual": "neither",
+            "located": "neither"
+          },
+          "segmentIntervals": [],
+          "criticalTokens": [
+            {
+              "index": 4,
+              "left": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              },
+              "right": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              }
+            }
+          ]
+        },
+        {
+          "name": "after",
+          "from": 73,
+          "to": 78,
+          "seconds": 3.168,
+          "skipped": false,
+          "meta": {
+            "device": "wasm",
+            "modelId": "onnx-community/whisper-base",
+            "totalChunks": 1,
+            "skipped": 0,
+            "retried": 0,
+            "quality": "accurate",
+            "recoveries": []
+          },
+          "noVad": null,
+          "acoustic": {
+            "samples": 80000,
+            "seconds": 5,
+            "rms": 0.012851847638071382,
+            "peak": 0.08635880053043365,
+            "frames": 250,
+            "activeFrames": 63,
+            "frameSeconds": 0.02,
+            "diagnosticThreshold": 0.0035
+          },
+          "comparison": {
+            "left": {
+              "context": 0,
+              "within": 0,
+              "valid": true
+            },
+            "right": {
+              "context": 0,
+              "within": 0,
+              "valid": true
+            },
+            "contextual": "neither",
+            "located": "neither"
+          },
+          "segmentIntervals": [
+            {
+              "timestamp": [
+                73,
+                78
+              ],
+              "words": 4
+            }
+          ],
+          "criticalTokens": [
+            {
+              "index": 4,
+              "left": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              },
+              "right": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              }
+            }
+          ]
+        },
+        {
+          "name": "context3",
+          "from": 66,
+          "to": 76,
+          "seconds": 0.001400000000008731,
+          "skipped": true,
+          "meta": {
+            "device": null,
+            "modelId": null,
+            "totalChunks": 1,
+            "skipped": 1,
+            "retried": 0,
+            "quality": "accurate",
+            "recoveries": []
+          },
+          "noVad": {
+            "diagnosticOnly": true,
+            "seconds": 4.028299999999988,
+            "meta": {
+              "device": "wasm",
+              "modelId": "onnx-community/whisper-base",
+              "totalChunks": 1,
+              "skipped": 0,
+              "retried": 0,
+              "quality": "accurate",
+              "recoveries": []
+            },
+            "comparison": {
+              "left": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              },
+              "right": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              },
+              "contextual": "neither",
+              "located": "neither"
+            },
+            "segmentIntervals": [
+              {
+                "timestamp": [
+                  66,
+                  73
+                ],
+                "words": 15
+              }
+            ],
+            "criticalTokens": [
+              {
+                "index": 4,
+                "left": {
+                  "context": 0,
+                  "within": 0,
+                  "valid": true
+                },
+                "right": {
+                  "context": 1,
+                  "within": 0,
+                  "valid": true
+                }
+              }
+            ]
+          },
+          "acoustic": {
+            "samples": 160000,
+            "seconds": 10,
+            "rms": 0.00200577749937464,
+            "peak": 0.03057338111102581,
+            "frames": 500,
+            "activeFrames": 31,
+            "frameSeconds": 0.02,
+            "diagnosticThreshold": 0.0035
+          },
+          "comparison": {
+            "left": {
+              "context": 0,
+              "within": 0,
+              "valid": true
+            },
+            "right": {
+              "context": 0,
+              "within": 0,
+              "valid": true
+            },
+            "contextual": "neither",
+            "located": "neither"
+          },
+          "segmentIntervals": [],
+          "criticalTokens": [
+            {
+              "index": 4,
+              "left": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              },
+              "right": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              }
+            }
+          ]
+        },
+        {
+          "name": "context5",
+          "from": 64,
+          "to": 78,
+          "seconds": 4.125700000000012,
+          "skipped": false,
+          "meta": {
+            "device": "wasm",
+            "modelId": "onnx-community/whisper-base",
+            "totalChunks": 1,
+            "skipped": 0,
+            "retried": 0,
+            "quality": "accurate",
+            "recoveries": []
+          },
+          "noVad": null,
+          "acoustic": {
+            "samples": 224000,
+            "seconds": 14,
+            "rms": 0.00786806790551285,
+            "peak": 0.08635880053043365,
+            "frames": 700,
+            "activeFrames": 106,
+            "frameSeconds": 0.02,
+            "diagnosticThreshold": 0.0035
+          },
+          "comparison": {
+            "left": {
+              "context": 0,
+              "within": 0,
+              "valid": true
+            },
+            "right": {
+              "context": 0,
+              "within": 0,
+              "valid": true
+            },
+            "contextual": "neither",
+            "located": "neither"
+          },
+          "segmentIntervals": [
+            {
+              "timestamp": [
+                64,
+                69
+              ],
+              "words": 9
+            },
+            {
+              "timestamp": [
+                69,
+                73
+              ],
+              "words": 10
+            }
+          ],
+          "criticalTokens": [
+            {
+              "index": 4,
+              "left": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              },
+              "right": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "scope": "Diagnostic only. Full reference clips and ASR segment intervals, not word alignment. Crop ASR and energy are not independent ground truth. No trimming decision or fourth inference.",
+  "externalNetwork": {
+    "requests": 28,
+    "uploads": 0
+  }
+}
