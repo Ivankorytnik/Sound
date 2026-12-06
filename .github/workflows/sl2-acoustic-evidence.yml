@@ -1,0 +1,52 @@
+name: SL2 independent acoustic evidence
+on:
+  push:
+    branches: [qa/sl2-qa-05-evidence-20261206]
+    paths:
+      - '.github/workflows/sl2-acoustic-evidence.yml'
+      - 'tools/sl2-acoustic-input.mjs'
+      - 'tools/sl2-vosk-probe*.py'
+permissions:
+  contents: read
+jobs:
+  acoustic:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate diagnostic scripts
+        run: |
+          node --check tools/sl2-acoustic-input.mjs
+          python -m py_compile tools/sl2-vosk-probe.py
+          python tools/sl2-vosk-probe-test.py
+      - name: Install locked browser and Vosk
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          python -m pip install --only-binary=:all: vosk==0.3.45
+      - name: Reconstruct frozen third corpus
+        run: python tools/prepare-fleurs-third.py
+      - name: Reproduce seam hypotheses on exact PCM
+        run: node tools/sl2-acoustic-input.mjs
+      - name: Independent local ASR diagnostics
+        run: python tools/sl2-vosk-probe.py
+      - name: Publish numerical evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sl2-vosk-evidence
+          path: test-results/metrics/sl2-vosk-evidence.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Remove temporary input
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sl2-acoustic-input.json"
