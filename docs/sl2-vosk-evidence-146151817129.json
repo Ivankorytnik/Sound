@@ -1,0 +1,2523 @@
+{
+  "candidate": "cbb99d979b1e68192e1919bb7955a0d35b4ca151",
+  "pcmSha256": "4210299df8db9e927107581554716e5250cec8fa5737c4b34a2dbd43f7948f84",
+  "browserUploads": 0,
+  "voskVersion": "0.3.45",
+  "model": "vosk-model-small-ru-0.22",
+  "modelArchiveSha256": "961d5ff98a17f4aa6de69864d0aa71fa5bac682301d2b5d17a3f24c5c99a46d4",
+  "modelArchiveBytes": 46236750,
+  "scope": "Diagnostic only. Unconstrained independent ASR, not forced alignment or human ground truth. Raw and fixed gain are two modes of the same model. Missing matches do not establish absence of speech. No product gate or fourth inference.",
+  "clips": [
+    {
+      "start": 16.57,
+      "end": 27.19,
+      "pcmSha256": "8d810aef40b0072f4d342efac37ce08ec497f49ff8bc070ba718ba404e0623e5",
+      "referenceWords": 18,
+      "modes": [
+        {
+          "mode": "raw",
+          "gain": 1,
+          "rms": 0.013296561815496783,
+          "pcm16Sha256": "686aaab381e897b3c4114dba492bc2cac15503ea4a900eb61f67b98bade6dcd9",
+          "decodedWords": 20,
+          "referenceEdits": 7,
+          "referenceWER": 0.3888888888888889,
+          "wordIntervals": [
+            {
+              "start": 18.31,
+              "end": 18.55,
+              "confidence": 1
+            },
+            {
+              "start": 18.55,
+              "end": 18.61,
+              "confidence": 1
+            },
+            {
+              "start": 18.61,
+              "end": 18.76,
+              "confidence": 1
+            },
+            {
+              "start": 18.76,
+              "end": 19.06,
+              "confidence": 1
+            },
+            {
+              "start": 19.15,
+              "end": 19.3,
+              "confidence": 0.8764
+            },
+            {
+              "start": 19.3,
+              "end": 19.4764,
+              "confidence": 0.4282
+            },
+            {
+              "start": 19.4764,
+              "end": 20.05,
+              "confidence": 0.8764
+            },
+            {
+              "start": 20.0537,
+              "end": 20.74,
+              "confidence": 1
+            },
+            {
+              "start": 20.74,
+              "end": 21.22,
+              "confidence": 1
+            },
+            {
+              "start": 21.55,
+              "end": 21.64,
+              "confidence": 1
+            },
+            {
+              "start": 21.64,
+              "end": 21.88,
+              "confidence": 1
+            },
+            {
+              "start": 21.88,
+              "end": 22.24,
+              "confidence": 0.6658
+            },
+            {
+              "start": 22.24,
+              "end": 22.84,
+              "confidence": 0.8472
+            },
+            {
+              "start": 22.9,
+              "end": 23.65,
+              "confidence": 0.5126
+            },
+            {
+              "start": 23.6571,
+              "end": 24.07,
+              "confidence": 0.6572
+            },
+            {
+              "start": 24.07,
+              "end": 24.22,
+              "confidence": 1
+            },
+            {
+              "start": 24.22,
+              "end": 24.37,
+              "confidence": 1
+            },
+            {
+              "start": 24.37,
+              "end": 24.82,
+              "confidence": 1
+            },
+            {
+              "start": 24.88,
+              "end": 25,
+              "confidence": 1
+            },
+            {
+              "start": 25,
+              "end": 25.72,
+              "confidence": 0.54
+            }
+          ],
+          "comparisons": [
+            {
+              "seam": 23,
+              "sharedEnd": 27,
+              "left": {
+                "before": {
+                  "minEdits": 6,
+                  "ties": 3,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 18.31,
+                      "end": 19.3,
+                      "words": 5,
+                      "minConfidence": 0.8764
+                    },
+                    {
+                      "start": 18.31,
+                      "end": 19.4764,
+                      "words": 6,
+                      "minConfidence": 0.4282
+                    },
+                    {
+                      "start": 18.55,
+                      "end": 19.4764,
+                      "words": 5,
+                      "minConfidence": 0.4282
+                    }
+                  ]
+                },
+                "inside": {
+                  "minEdits": 3,
+                  "ties": 3,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 23.6571,
+                      "end": 25,
+                      "words": 5,
+                      "minConfidence": 0.6572
+                    },
+                    {
+                      "start": 23.6571,
+                      "end": 25.72,
+                      "words": 6,
+                      "minConfidence": 0.54
+                    },
+                    {
+                      "start": 24.07,
+                      "end": 25.72,
+                      "words": 5,
+                      "minConfidence": 0.54
+                    }
+                  ]
+                },
+                "crossing": {
+                  "minEdits": 3,
+                  "ties": 2,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 22.9,
+                      "end": 25,
+                      "words": 6,
+                      "minConfidence": 0.5126
+                    },
+                    {
+                      "start": 22.9,
+                      "end": 25.72,
+                      "words": 7,
+                      "minConfidence": 0.5126
+                    }
+                  ]
+                },
+                "after": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                }
+              },
+              "right": {
+                "before": {
+                  "minEdits": 6,
+                  "ties": 3,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 18.31,
+                      "end": 19.3,
+                      "words": 5,
+                      "minConfidence": 0.8764
+                    },
+                    {
+                      "start": 18.31,
+                      "end": 19.4764,
+                      "words": 6,
+                      "minConfidence": 0.4282
+                    },
+                    {
+                      "start": 18.55,
+                      "end": 19.4764,
+                      "words": 5,
+                      "minConfidence": 0.4282
+                    }
+                  ]
+                },
+                "inside": {
+                  "minEdits": 3,
+                  "ties": 3,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 23.6571,
+                      "end": 25,
+                      "words": 5,
+                      "minConfidence": 0.6572
+                    },
+                    {
+                      "start": 23.6571,
+                      "end": 25.72,
+                      "words": 6,
+                      "minConfidence": 0.54
+                    },
+                    {
+                      "start": 24.07,
+                      "end": 25.72,
+                      "words": 5,
+                      "minConfidence": 0.54
+                    }
+                  ]
+                },
+                "crossing": {
+                  "minEdits": 3,
+                  "ties": 2,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 22.9,
+                      "end": 25,
+                      "words": 6,
+                      "minConfidence": 0.5126
+                    },
+                    {
+                      "start": 22.9,
+                      "end": 25.72,
+                      "words": 7,
+                      "minConfidence": 0.5126
+                    }
+                  ]
+                },
+                "after": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                }
+              },
+              "differences": []
+            }
+          ]
+        },
+        {
+          "mode": "gain",
+          "gain": 2.2562223540401107,
+          "rms": 0.013296561815496783,
+          "pcm16Sha256": "f98b42e697d5dfa87de381c5ad454687634fa882366912f521fde4019e6fb324",
+          "decodedWords": 20,
+          "referenceEdits": 7,
+          "referenceWER": 0.3888888888888889,
+          "wordIntervals": [
+            {
+              "start": 18.31,
+              "end": 18.58,
+              "confidence": 1
+            },
+            {
+              "start": 18.58,
+              "end": 18.61,
+              "confidence": 1
+            },
+            {
+              "start": 18.61,
+              "end": 18.76,
+              "confidence": 1
+            },
+            {
+              "start": 18.76,
+              "end": 19.06,
+              "confidence": 1
+            },
+            {
+              "start": 19.15,
+              "end": 19.3,
+              "confidence": 0.9376
+            },
+            {
+              "start": 19.3,
+              "end": 19.4765,
+              "confidence": 0.4511
+            },
+            {
+              "start": 19.4765,
+              "end": 20.08,
+              "confidence": 0.9376
+            },
+            {
+              "start": 20.08,
+              "end": 20.74,
+              "confidence": 1
+            },
+            {
+              "start": 20.74,
+              "end": 21.22,
+              "confidence": 1
+            },
+            {
+              "start": 21.55,
+              "end": 21.64,
+              "confidence": 1
+            },
+            {
+              "start": 21.64,
+              "end": 21.88,
+              "confidence": 1
+            },
+            {
+              "start": 21.88,
+              "end": 22.24,
+              "confidence": 0.6883
+            },
+            {
+              "start": 22.24,
+              "end": 22.81,
+              "confidence": 0.8501
+            },
+            {
+              "start": 22.9,
+              "end": 23.65,
+              "confidence": 1
+            },
+            {
+              "start": 23.65,
+              "end": 24.07,
+              "confidence": 0.7256
+            },
+            {
+              "start": 24.07,
+              "end": 24.22,
+              "confidence": 1
+            },
+            {
+              "start": 24.22,
+              "end": 24.37,
+              "confidence": 1
+            },
+            {
+              "start": 24.37,
+              "end": 24.82,
+              "confidence": 1
+            },
+            {
+              "start": 24.88,
+              "end": 25,
+              "confidence": 1
+            },
+            {
+              "start": 25,
+              "end": 25.72,
+              "confidence": 0.5441
+            }
+          ],
+          "comparisons": [
+            {
+              "seam": 23,
+              "sharedEnd": 27,
+              "left": {
+                "before": {
+                  "minEdits": 6,
+                  "ties": 3,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 18.31,
+                      "end": 19.3,
+                      "words": 5,
+                      "minConfidence": 0.9376
+                    },
+                    {
+                      "start": 18.31,
+                      "end": 19.4765,
+                      "words": 6,
+                      "minConfidence": 0.4511
+                    },
+                    {
+                      "start": 18.58,
+                      "end": 19.4765,
+                      "words": 5,
+                      "minConfidence": 0.4511
+                    }
+                  ]
+                },
+                "inside": {
+                  "minEdits": 3,
+                  "ties": 3,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 23.65,
+                      "end": 25,
+                      "words": 5,
+                      "minConfidence": 0.7256
+                    },
+                    {
+                      "start": 23.65,
+                      "end": 25.72,
+                      "words": 6,
+                      "minConfidence": 0.5441
+                    },
+                    {
+                      "start": 24.07,
+                      "end": 25.72,
+                      "words": 5,
+                      "minConfidence": 0.5441
+                    }
+                  ]
+                },
+                "crossing": {
+                  "minEdits": 3,
+                  "ties": 2,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 22.9,
+                      "end": 25,
+                      "words": 6,
+                      "minConfidence": 0.7256
+                    },
+                    {
+                      "start": 22.9,
+                      "end": 25.72,
+                      "words": 7,
+                      "minConfidence": 0.5441
+                    }
+                  ]
+                },
+                "after": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                }
+              },
+              "right": {
+                "before": {
+                  "minEdits": 6,
+                  "ties": 3,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 18.31,
+                      "end": 19.3,
+                      "words": 5,
+                      "minConfidence": 0.9376
+                    },
+                    {
+                      "start": 18.31,
+                      "end": 19.4765,
+                      "words": 6,
+                      "minConfidence": 0.4511
+                    },
+                    {
+                      "start": 18.58,
+                      "end": 19.4765,
+                      "words": 5,
+                      "minConfidence": 0.4511
+                    }
+                  ]
+                },
+                "inside": {
+                  "minEdits": 3,
+                  "ties": 3,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 23.65,
+                      "end": 25,
+                      "words": 5,
+                      "minConfidence": 0.7256
+                    },
+                    {
+                      "start": 23.65,
+                      "end": 25.72,
+                      "words": 6,
+                      "minConfidence": 0.5441
+                    },
+                    {
+                      "start": 24.07,
+                      "end": 25.72,
+                      "words": 5,
+                      "minConfidence": 0.5441
+                    }
+                  ]
+                },
+                "crossing": {
+                  "minEdits": 3,
+                  "ties": 2,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 22.9,
+                      "end": 25,
+                      "words": 6,
+                      "minConfidence": 0.7256
+                    },
+                    {
+                      "start": 22.9,
+                      "end": 25.72,
+                      "words": 7,
+                      "minConfidence": 0.5441
+                    }
+                  ]
+                },
+                "after": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                }
+              },
+              "differences": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "start": 27.44,
+      "end": 41.3,
+      "pcmSha256": "3f1324a94dcf251e4c230606b208416726aa765a175bd9a1af3258c29d37af96",
+      "referenceWords": 22,
+      "modes": [
+        {
+          "mode": "raw",
+          "gain": 1,
+          "rms": 0.009271556208804512,
+          "pcm16Sha256": "9ad80c1cf5718a3a6401486518e2a5445ad6b244de2999c4e1d01c48c78852a8",
+          "decodedWords": 22,
+          "referenceEdits": 2,
+          "referenceWER": 0.09090909090909091,
+          "wordIntervals": [
+            {
+              "start": 29.12,
+              "end": 29.66,
+              "confidence": 0.8657
+            },
+            {
+              "start": 29.69,
+              "end": 30.5,
+              "confidence": 0.7637
+            },
+            {
+              "start": 30.56,
+              "end": 30.98,
+              "confidence": 0.484
+            },
+            {
+              "start": 30.98,
+              "end": 31.58,
+              "confidence": 0.7804
+            },
+            {
+              "start": 31.58,
+              "end": 32,
+              "confidence": 1
+            },
+            {
+              "start": 32,
+              "end": 32.57,
+              "confidence": 1
+            },
+            {
+              "start": 32.57,
+              "end": 33.05,
+              "confidence": 1
+            },
+            {
+              "start": 33.68,
+              "end": 33.89,
+              "confidence": 1
+            },
+            {
+              "start": 33.92,
+              "end": 34.76,
+              "confidence": 0.6413
+            },
+            {
+              "start": 34.76,
+              "end": 34.88,
+              "confidence": 1
+            },
+            {
+              "start": 34.88,
+              "end": 35.24,
+              "confidence": 1
+            },
+            {
+              "start": 35.24,
+              "end": 35.66,
+              "confidence": 1
+            },
+            {
+              "start": 35.66,
+              "end": 36.11,
+              "confidence": 1
+            },
+            {
+              "start": 36.14,
+              "end": 36.77,
+              "confidence": 1
+            },
+            {
+              "start": 36.86,
+              "end": 37.04,
+              "confidence": 1
+            },
+            {
+              "start": 37.04,
+              "end": 37.1,
+              "confidence": 1
+            },
+            {
+              "start": 37.1,
+              "end": 37.61,
+              "confidence": 1
+            },
+            {
+              "start": 37.61,
+              "end": 37.9936,
+              "confidence": 1
+            },
+            {
+              "start": 38.51,
+              "end": 38.569,
+              "confidence": 0.593
+            },
+            {
+              "start": 38.569,
+              "end": 39.23,
+              "confidence": 1
+            },
+            {
+              "start": 39.23,
+              "end": 39.29,
+              "confidence": 1
+            },
+            {
+              "start": 39.29,
+              "end": 39.89,
+              "confidence": 0.6129
+            }
+          ],
+          "comparisons": [
+            {
+              "seam": 23,
+              "sharedEnd": 27,
+              "left": {
+                "before": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "inside": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "crossing": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "after": {
+                  "minEdits": 6,
+                  "ties": 5,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 34.76,
+                      "end": 37.04,
+                      "words": 6,
+                      "minConfidence": 1
+                    },
+                    {
+                      "start": 34.76,
+                      "end": 37.1,
+                      "words": 7,
+                      "minConfidence": 1
+                    },
+                    {
+                      "start": 34.88,
+                      "end": 37.04,
+                      "words": 5,
+                      "minConfidence": 1
+                    },
+                    {
+                      "start": 34.88,
+                      "end": 37.1,
+                      "words": 6,
+                      "minConfidence": 1
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "before": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "inside": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "crossing": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "after": {
+                  "minEdits": 6,
+                  "ties": 5,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 34.76,
+                      "end": 37.04,
+                      "words": 6,
+                      "minConfidence": 1
+                    },
+                    {
+                      "start": 34.76,
+                      "end": 37.1,
+                      "words": 7,
+                      "minConfidence": 1
+                    },
+                    {
+                      "start": 34.88,
+                      "end": 37.04,
+                      "words": 5,
+                      "minConfidence": 1
+                    },
+                    {
+                      "start": 34.88,
+                      "end": 37.1,
+                      "words": 6,
+                      "minConfidence": 1
+                    }
+                  ]
+                }
+              },
+              "differences": []
+            }
+          ]
+        },
+        {
+          "mode": "gain",
+          "gain": 3.235702758455071,
+          "rms": 0.009271556208804512,
+          "pcm16Sha256": "06fa59f4ef2965590d15ee95cd4e5aaf81548444269cffd7531b85259a02ed59",
+          "decodedWords": 22,
+          "referenceEdits": 2,
+          "referenceWER": 0.09090909090909091,
+          "wordIntervals": [
+            {
+              "start": 29.12,
+              "end": 29.66,
+              "confidence": 0.8183
+            },
+            {
+              "start": 29.69,
+              "end": 30.5,
+              "confidence": 0.7661
+            },
+            {
+              "start": 30.56,
+              "end": 30.98,
+              "confidence": 0.5286
+            },
+            {
+              "start": 30.98,
+              "end": 31.58,
+              "confidence": 0.7721
+            },
+            {
+              "start": 31.58,
+              "end": 32,
+              "confidence": 1
+            },
+            {
+              "start": 32,
+              "end": 32.57,
+              "confidence": 1
+            },
+            {
+              "start": 32.57,
+              "end": 33.05,
+              "confidence": 1
+            },
+            {
+              "start": 33.68,
+              "end": 33.89,
+              "confidence": 1
+            },
+            {
+              "start": 33.92,
+              "end": 34.76,
+              "confidence": 0.6205
+            },
+            {
+              "start": 34.76,
+              "end": 34.88,
+              "confidence": 1
+            },
+            {
+              "start": 34.88,
+              "end": 35.24,
+              "confidence": 1
+            },
+            {
+              "start": 35.24,
+              "end": 35.66,
+              "confidence": 1
+            },
+            {
+              "start": 35.66,
+              "end": 36.11,
+              "confidence": 1
+            },
+            {
+              "start": 36.14,
+              "end": 36.77,
+              "confidence": 0.8186
+            },
+            {
+              "start": 36.86,
+              "end": 37.04,
+              "confidence": 1
+            },
+            {
+              "start": 37.04,
+              "end": 37.1,
+              "confidence": 1
+            },
+            {
+              "start": 37.1,
+              "end": 37.61,
+              "confidence": 1
+            },
+            {
+              "start": 37.61,
+              "end": 37.9936,
+              "confidence": 1
+            },
+            {
+              "start": 38.51,
+              "end": 38.5689,
+              "confidence": 0.5619
+            },
+            {
+              "start": 38.5689,
+              "end": 39.23,
+              "confidence": 1
+            },
+            {
+              "start": 39.23,
+              "end": 39.29,
+              "confidence": 1
+            },
+            {
+              "start": 39.29,
+              "end": 39.89,
+              "confidence": 0.5713
+            }
+          ],
+          "comparisons": [
+            {
+              "seam": 23,
+              "sharedEnd": 27,
+              "left": {
+                "before": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "inside": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "crossing": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "after": {
+                  "minEdits": 6,
+                  "ties": 5,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 34.76,
+                      "end": 37.04,
+                      "words": 6,
+                      "minConfidence": 0.8186
+                    },
+                    {
+                      "start": 34.76,
+                      "end": 37.1,
+                      "words": 7,
+                      "minConfidence": 0.8186
+                    },
+                    {
+                      "start": 34.88,
+                      "end": 37.04,
+                      "words": 5,
+                      "minConfidence": 0.8186
+                    },
+                    {
+                      "start": 34.88,
+                      "end": 37.1,
+                      "words": 6,
+                      "minConfidence": 0.8186
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "before": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "inside": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "crossing": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "after": {
+                  "minEdits": 6,
+                  "ties": 5,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 34.76,
+                      "end": 37.04,
+                      "words": 6,
+                      "minConfidence": 0.8186
+                    },
+                    {
+                      "start": 34.76,
+                      "end": 37.1,
+                      "words": 7,
+                      "minConfidence": 0.8186
+                    },
+                    {
+                      "start": 34.88,
+                      "end": 37.04,
+                      "words": 5,
+                      "minConfidence": 0.8186
+                    },
+                    {
+                      "start": 34.88,
+                      "end": 37.1,
+                      "words": 6,
+                      "minConfidence": 0.8186
+                    }
+                  ]
+                }
+              },
+              "differences": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "start": 41.55,
+      "end": 51.03,
+      "pcmSha256": "6e62519015605c1f67308acfb6a7eb153733ee64edec8aa428b1f95c70e2c436",
+      "referenceWords": 16,
+      "modes": [
+        {
+          "mode": "raw",
+          "gain": 1,
+          "rms": 0.024181553662015083,
+          "pcm16Sha256": "a6fb1678471d250e875685fb382df4d0562666a16e5f4ff6feac52e542ffc205",
+          "decodedWords": 16,
+          "referenceEdits": 10,
+          "referenceWER": 0.625,
+          "wordIntervals": [
+            {
+              "start": 42.42,
+              "end": 42.81,
+              "confidence": 0.4939
+            },
+            {
+              "start": 42.87,
+              "end": 43.3745,
+              "confidence": 0.3535
+            },
+            {
+              "start": 43.3745,
+              "end": 43.74,
+              "confidence": 0.856
+            },
+            {
+              "start": 43.95,
+              "end": 44.3972,
+              "confidence": 0.7722
+            },
+            {
+              "start": 44.3972,
+              "end": 45.06,
+              "confidence": 1
+            },
+            {
+              "start": 45.06,
+              "end": 45.18,
+              "confidence": 1
+            },
+            {
+              "start": 45.18,
+              "end": 45.5408,
+              "confidence": 1
+            },
+            {
+              "start": 45.5408,
+              "end": 45.63,
+              "confidence": 0.8674
+            },
+            {
+              "start": 45.63,
+              "end": 45.99,
+              "confidence": 1
+            },
+            {
+              "start": 46.62,
+              "end": 47.01,
+              "confidence": 0.7048
+            },
+            {
+              "start": 47.01,
+              "end": 47.52,
+              "confidence": 0.7002
+            },
+            {
+              "start": 47.5355,
+              "end": 47.7,
+              "confidence": 1
+            },
+            {
+              "start": 47.7,
+              "end": 47.97,
+              "confidence": 1
+            },
+            {
+              "start": 47.97,
+              "end": 48.27,
+              "confidence": 1
+            },
+            {
+              "start": 48.27,
+              "end": 48.69,
+              "confidence": 1
+            },
+            {
+              "start": 48.75,
+              "end": 49.32,
+              "confidence": 1
+            }
+          ],
+          "comparisons": [
+            {
+              "seam": 23,
+              "sharedEnd": 27,
+              "left": {
+                "before": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "inside": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "crossing": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "after": {
+                  "minEdits": 7,
+                  "ties": 33,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 42.42,
+                      "end": 45.06,
+                      "words": 5,
+                      "minConfidence": 0.3535
+                    },
+                    {
+                      "start": 42.42,
+                      "end": 45.18,
+                      "words": 6,
+                      "minConfidence": 0.3535
+                    },
+                    {
+                      "start": 42.42,
+                      "end": 45.5408,
+                      "words": 7,
+                      "minConfidence": 0.3535
+                    },
+                    {
+                      "start": 42.87,
+                      "end": 45.18,
+                      "words": 5,
+                      "minConfidence": 0.3535
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "before": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "inside": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "crossing": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "after": {
+                  "minEdits": 7,
+                  "ties": 33,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 42.42,
+                      "end": 45.06,
+                      "words": 5,
+                      "minConfidence": 0.3535
+                    },
+                    {
+                      "start": 42.42,
+                      "end": 45.18,
+                      "words": 6,
+                      "minConfidence": 0.3535
+                    },
+                    {
+                      "start": 42.42,
+                      "end": 45.5408,
+                      "words": 7,
+                      "minConfidence": 0.3535
+                    },
+                    {
+                      "start": 42.87,
+                      "end": 45.18,
+                      "words": 5,
+                      "minConfidence": 0.3535
+                    }
+                  ]
+                }
+              },
+              "differences": []
+            }
+          ]
+        },
+        {
+          "mode": "gain",
+          "gain": 1.2406150745857434,
+          "rms": 0.024181553662015083,
+          "pcm16Sha256": "2bbdc813ee7abdd67cbb92ad285082aaed95b0d3160ee4a97fc75908d3aedd1f",
+          "decodedWords": 16,
+          "referenceEdits": 10,
+          "referenceWER": 0.625,
+          "wordIntervals": [
+            {
+              "start": 42.42,
+              "end": 42.81,
+              "confidence": 0.5526
+            },
+            {
+              "start": 42.87,
+              "end": 43.3745,
+              "confidence": 0.3685
+            },
+            {
+              "start": 43.3745,
+              "end": 43.74,
+              "confidence": 0.8375
+            },
+            {
+              "start": 43.95,
+              "end": 44.3973,
+              "confidence": 0.7727
+            },
+            {
+              "start": 44.3973,
+              "end": 45.06,
+              "confidence": 1
+            },
+            {
+              "start": 45.06,
+              "end": 45.18,
+              "confidence": 1
+            },
+            {
+              "start": 45.18,
+              "end": 45.5407,
+              "confidence": 1
+            },
+            {
+              "start": 45.5407,
+              "end": 45.63,
+              "confidence": 0.8749
+            },
+            {
+              "start": 45.63,
+              "end": 45.99,
+              "confidence": 1
+            },
+            {
+              "start": 46.62,
+              "end": 47.01,
+              "confidence": 0.7441
+            },
+            {
+              "start": 47.01,
+              "end": 47.52,
+              "confidence": 0.7117
+            },
+            {
+              "start": 47.535,
+              "end": 47.7,
+              "confidence": 1
+            },
+            {
+              "start": 47.7,
+              "end": 47.97,
+              "confidence": 1
+            },
+            {
+              "start": 47.97,
+              "end": 48.27,
+              "confidence": 1
+            },
+            {
+              "start": 48.27,
+              "end": 48.69,
+              "confidence": 1
+            },
+            {
+              "start": 48.75,
+              "end": 49.32,
+              "confidence": 1
+            }
+          ],
+          "comparisons": [
+            {
+              "seam": 23,
+              "sharedEnd": 27,
+              "left": {
+                "before": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "inside": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "crossing": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "after": {
+                  "minEdits": 7,
+                  "ties": 33,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 42.42,
+                      "end": 45.06,
+                      "words": 5,
+                      "minConfidence": 0.3685
+                    },
+                    {
+                      "start": 42.42,
+                      "end": 45.18,
+                      "words": 6,
+                      "minConfidence": 0.3685
+                    },
+                    {
+                      "start": 42.42,
+                      "end": 45.5407,
+                      "words": 7,
+                      "minConfidence": 0.3685
+                    },
+                    {
+                      "start": 42.87,
+                      "end": 45.18,
+                      "words": 5,
+                      "minConfidence": 0.3685
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "before": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "inside": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "crossing": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "after": {
+                  "minEdits": 7,
+                  "ties": 33,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 42.42,
+                      "end": 45.06,
+                      "words": 5,
+                      "minConfidence": 0.3685
+                    },
+                    {
+                      "start": 42.42,
+                      "end": 45.18,
+                      "words": 6,
+                      "minConfidence": 0.3685
+                    },
+                    {
+                      "start": 42.42,
+                      "end": 45.5407,
+                      "words": 7,
+                      "minConfidence": 0.3685
+                    },
+                    {
+                      "start": 42.87,
+                      "end": 45.18,
+                      "words": 5,
+                      "minConfidence": 0.3685
+                    }
+                  ]
+                }
+              },
+              "differences": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "start": 61.49,
+      "end": 73.97,
+      "pcmSha256": "a396480e65561f1e2e2fcf3c97ef46ea7a189ba790042569ccb500c10158207b",
+      "referenceWords": 22,
+      "modes": [
+        {
+          "mode": "raw",
+          "gain": 1,
+          "rms": 0.0020954176639196723,
+          "pcm16Sha256": "3135f97eefa1c55f0862c2e216d3b118e74644f8a7012e6c5ea3c42f36a898c7",
+          "decodedWords": 25,
+          "referenceEdits": 6,
+          "referenceWER": 0.2727272727272727,
+          "wordIntervals": [
+            {
+              "start": 62.51,
+              "end": 63.14,
+              "confidence": 1
+            },
+            {
+              "start": 63.14,
+              "end": 63.47,
+              "confidence": 1
+            },
+            {
+              "start": 63.47,
+              "end": 63.83,
+              "confidence": 1
+            },
+            {
+              "start": 63.83,
+              "end": 64.37,
+              "confidence": 0.6657
+            },
+            {
+              "start": 64.37,
+              "end": 65.15,
+              "confidence": 0.5527
+            },
+            {
+              "start": 65.15,
+              "end": 65.27,
+              "confidence": 0.5058
+            },
+            {
+              "start": 65.27,
+              "end": 65.63,
+              "confidence": 0.9532
+            },
+            {
+              "start": 65.63,
+              "end": 65.78,
+              "confidence": 1
+            },
+            {
+              "start": 65.78,
+              "end": 66.68,
+              "confidence": 1
+            },
+            {
+              "start": 66.68,
+              "end": 67.1,
+              "confidence": 1
+            },
+            {
+              "start": 67.4,
+              "end": 68.18,
+              "confidence": 0.4828
+            },
+            {
+              "start": 68.1982,
+              "end": 68.2477,
+              "confidence": 0.5656
+            },
+            {
+              "start": 68.2477,
+              "end": 68.2802,
+              "confidence": 0.6449
+            },
+            {
+              "start": 68.33,
+              "end": 68.42,
+              "confidence": 0.4259
+            },
+            {
+              "start": 68.42,
+              "end": 68.93,
+              "confidence": 0.7452
+            },
+            {
+              "start": 68.99,
+              "end": 69.08,
+              "confidence": 1
+            },
+            {
+              "start": 69.08,
+              "end": 69.23,
+              "confidence": 1
+            },
+            {
+              "start": 69.23,
+              "end": 69.59,
+              "confidence": 1
+            },
+            {
+              "start": 69.59,
+              "end": 69.77,
+              "confidence": 1
+            },
+            {
+              "start": 69.77,
+              "end": 70.13,
+              "confidence": 1
+            },
+            {
+              "start": 70.13,
+              "end": 70.7,
+              "confidence": 1
+            },
+            {
+              "start": 70.73,
+              "end": 71.39,
+              "confidence": 0.8505
+            },
+            {
+              "start": 71.39,
+              "end": 71.45,
+              "confidence": 1
+            },
+            {
+              "start": 71.45,
+              "end": 72.17,
+              "confidence": 1
+            },
+            {
+              "start": 72.17,
+              "end": 72.92,
+              "confidence": 1
+            }
+          ],
+          "comparisons": [
+            {
+              "seam": 69,
+              "sharedEnd": 73,
+              "left": {
+                "before": {
+                  "minEdits": 9,
+                  "ties": 6,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 64.37,
+                      "end": 68.2477,
+                      "words": 8,
+                      "minConfidence": 0.4828
+                    },
+                    {
+                      "start": 64.37,
+                      "end": 68.2802,
+                      "words": 9,
+                      "minConfidence": 0.4828
+                    },
+                    {
+                      "start": 64.37,
+                      "end": 68.42,
+                      "words": 10,
+                      "minConfidence": 0.4259
+                    },
+                    {
+                      "start": 65.15,
+                      "end": 68.2802,
+                      "words": 8,
+                      "minConfidence": 0.4828
+                    }
+                  ]
+                },
+                "inside": {
+                  "minEdits": 2,
+                  "ties": 1,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 69.08,
+                      "end": 72.92,
+                      "words": 9,
+                      "minConfidence": 0.8505
+                    }
+                  ]
+                },
+                "crossing": {
+                  "minEdits": 1,
+                  "ties": 1,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 68.99,
+                      "end": 72.92,
+                      "words": 10,
+                      "minConfidence": 0.8505
+                    }
+                  ]
+                },
+                "after": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                }
+              },
+              "right": {
+                "before": {
+                  "minEdits": 9,
+                  "ties": 6,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 64.37,
+                      "end": 68.2477,
+                      "words": 8,
+                      "minConfidence": 0.4828
+                    },
+                    {
+                      "start": 64.37,
+                      "end": 68.2802,
+                      "words": 9,
+                      "minConfidence": 0.4828
+                    },
+                    {
+                      "start": 64.37,
+                      "end": 68.42,
+                      "words": 10,
+                      "minConfidence": 0.4259
+                    },
+                    {
+                      "start": 65.15,
+                      "end": 68.2802,
+                      "words": 8,
+                      "minConfidence": 0.4828
+                    }
+                  ]
+                },
+                "inside": {
+                  "minEdits": 1,
+                  "ties": 1,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 69.08,
+                      "end": 72.92,
+                      "words": 9,
+                      "minConfidence": 0.8505
+                    }
+                  ]
+                },
+                "crossing": {
+                  "minEdits": 0,
+                  "ties": 1,
+                  "exact": 1,
+                  "examples": [
+                    {
+                      "start": 68.99,
+                      "end": 72.92,
+                      "words": 10,
+                      "minConfidence": 0.8505
+                    }
+                  ]
+                },
+                "after": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                }
+              },
+              "differences": [
+                {
+                  "index": 4,
+                  "leftReferenceCount": 0,
+                  "rightReferenceCount": 1,
+                  "leftOccurrences": [],
+                  "rightOccurrences": [
+                    {
+                      "start": 69.77,
+                      "end": 70.13,
+                      "confidence": 1,
+                      "region": "inside"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "mode": "gain",
+          "gain": 4,
+          "rms": 0.0020954176639196723,
+          "pcm16Sha256": "1be9e437c2c32207e5b0c762bb2111145a4bc742454d2902243d76136fa751aa",
+          "decodedWords": 24,
+          "referenceEdits": 6,
+          "referenceWER": 0.2727272727272727,
+          "wordIntervals": [
+            {
+              "start": 62.51,
+              "end": 63.14,
+              "confidence": 1
+            },
+            {
+              "start": 63.14,
+              "end": 63.47,
+              "confidence": 1
+            },
+            {
+              "start": 63.47,
+              "end": 63.83,
+              "confidence": 1
+            },
+            {
+              "start": 63.83,
+              "end": 64.37,
+              "confidence": 0.6768
+            },
+            {
+              "start": 64.37,
+              "end": 65.15,
+              "confidence": 0.5225
+            },
+            {
+              "start": 65.15,
+              "end": 65.27,
+              "confidence": 0.472
+            },
+            {
+              "start": 65.2734,
+              "end": 65.63,
+              "confidence": 0.9495
+            },
+            {
+              "start": 65.63,
+              "end": 65.78,
+              "confidence": 1
+            },
+            {
+              "start": 65.78,
+              "end": 66.68,
+              "confidence": 1
+            },
+            {
+              "start": 66.68,
+              "end": 67.1,
+              "confidence": 1
+            },
+            {
+              "start": 68.1911,
+              "end": 68.2476,
+              "confidence": 0.6924
+            },
+            {
+              "start": 68.2476,
+              "end": 68.2823,
+              "confidence": 0.63
+            },
+            {
+              "start": 68.33,
+              "end": 68.5657,
+              "confidence": 0.4635
+            },
+            {
+              "start": 68.5657,
+              "end": 68.93,
+              "confidence": 0.5365
+            },
+            {
+              "start": 68.99,
+              "end": 69.08,
+              "confidence": 1
+            },
+            {
+              "start": 69.08,
+              "end": 69.23,
+              "confidence": 1
+            },
+            {
+              "start": 69.23,
+              "end": 69.59,
+              "confidence": 1
+            },
+            {
+              "start": 69.59,
+              "end": 69.77,
+              "confidence": 1
+            },
+            {
+              "start": 69.77,
+              "end": 70.13,
+              "confidence": 1
+            },
+            {
+              "start": 70.13,
+              "end": 70.7,
+              "confidence": 1
+            },
+            {
+              "start": 70.73,
+              "end": 71.39,
+              "confidence": 0.8182
+            },
+            {
+              "start": 71.39,
+              "end": 71.45,
+              "confidence": 1
+            },
+            {
+              "start": 71.45,
+              "end": 72.17,
+              "confidence": 1
+            },
+            {
+              "start": 72.17,
+              "end": 72.92,
+              "confidence": 1
+            }
+          ],
+          "comparisons": [
+            {
+              "seam": 69,
+              "sharedEnd": 73,
+              "left": {
+                "before": {
+                  "minEdits": 9,
+                  "ties": 6,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 63.83,
+                      "end": 68.2476,
+                      "words": 8,
+                      "minConfidence": 0.472
+                    },
+                    {
+                      "start": 63.83,
+                      "end": 68.2823,
+                      "words": 9,
+                      "minConfidence": 0.472
+                    },
+                    {
+                      "start": 63.83,
+                      "end": 68.5657,
+                      "words": 10,
+                      "minConfidence": 0.4635
+                    },
+                    {
+                      "start": 64.37,
+                      "end": 68.2823,
+                      "words": 8,
+                      "minConfidence": 0.472
+                    }
+                  ]
+                },
+                "inside": {
+                  "minEdits": 2,
+                  "ties": 1,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 69.08,
+                      "end": 72.92,
+                      "words": 9,
+                      "minConfidence": 0.8182
+                    }
+                  ]
+                },
+                "crossing": {
+                  "minEdits": 1,
+                  "ties": 1,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 68.99,
+                      "end": 72.92,
+                      "words": 10,
+                      "minConfidence": 0.8182
+                    }
+                  ]
+                },
+                "after": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                }
+              },
+              "right": {
+                "before": {
+                  "minEdits": 9,
+                  "ties": 6,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 63.83,
+                      "end": 68.2476,
+                      "words": 8,
+                      "minConfidence": 0.472
+                    },
+                    {
+                      "start": 63.83,
+                      "end": 68.2823,
+                      "words": 9,
+                      "minConfidence": 0.472
+                    },
+                    {
+                      "start": 63.83,
+                      "end": 68.5657,
+                      "words": 10,
+                      "minConfidence": 0.4635
+                    },
+                    {
+                      "start": 64.37,
+                      "end": 68.2823,
+                      "words": 8,
+                      "minConfidence": 0.472
+                    }
+                  ]
+                },
+                "inside": {
+                  "minEdits": 1,
+                  "ties": 1,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 69.08,
+                      "end": 72.92,
+                      "words": 9,
+                      "minConfidence": 0.8182
+                    }
+                  ]
+                },
+                "crossing": {
+                  "minEdits": 0,
+                  "ties": 1,
+                  "exact": 1,
+                  "examples": [
+                    {
+                      "start": 68.99,
+                      "end": 72.92,
+                      "words": 10,
+                      "minConfidence": 0.8182
+                    }
+                  ]
+                },
+                "after": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                }
+              },
+              "differences": [
+                {
+                  "index": 4,
+                  "leftReferenceCount": 0,
+                  "rightReferenceCount": 1,
+                  "leftOccurrences": [],
+                  "rightOccurrences": [
+                    {
+                      "start": 69.77,
+                      "end": 70.13,
+                      "confidence": 1,
+                      "region": "inside"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "start": 74.22,
+      "end": 91.98,
+      "pcmSha256": "939c73f36ea66242b20782ef9d5cd4be01ea1564573e16d16c5ee5c9829b08a9",
+      "referenceWords": 22,
+      "modes": [
+        {
+          "mode": "raw",
+          "gain": 1,
+          "rms": 0.01150277191062388,
+          "pcm16Sha256": "f12bd747eae6cc3d4d4746db12628f1b0d868926403917908ffd326e801e4d1d",
+          "decodedWords": 24,
+          "referenceEdits": 8,
+          "referenceWER": 0.36363636363636365,
+          "wordIntervals": [
+            {
+              "start": 76.23,
+              "end": 76.5,
+              "confidence": 1
+            },
+            {
+              "start": 76.5,
+              "end": 76.92,
+              "confidence": 1
+            },
+            {
+              "start": 76.92,
+              "end": 77.52,
+              "confidence": 1
+            },
+            {
+              "start": 77.55,
+              "end": 78.36,
+              "confidence": 0.5708
+            },
+            {
+              "start": 78.36,
+              "end": 79.02,
+              "confidence": 1
+            },
+            {
+              "start": 79.02,
+              "end": 79.47,
+              "confidence": 1
+            },
+            {
+              "start": 79.47,
+              "end": 79.56,
+              "confidence": 1
+            },
+            {
+              "start": 79.56,
+              "end": 80.58,
+              "confidence": 1
+            },
+            {
+              "start": 80.61,
+              "end": 81.3,
+              "confidence": 1
+            },
+            {
+              "start": 81.6,
+              "end": 81.93,
+              "confidence": 1
+            },
+            {
+              "start": 81.96,
+              "end": 82.44,
+              "confidence": 0.5567
+            },
+            {
+              "start": 82.5,
+              "end": 83.64,
+              "confidence": 1
+            },
+            {
+              "start": 83.64,
+              "end": 83.88,
+              "confidence": 1
+            },
+            {
+              "start": 83.94,
+              "end": 84.21,
+              "confidence": 1
+            },
+            {
+              "start": 84.21,
+              "end": 84.69,
+              "confidence": 1
+            },
+            {
+              "start": 84.69,
+              "end": 85.38,
+              "confidence": 1
+            },
+            {
+              "start": 85.38,
+              "end": 86.19,
+              "confidence": 1
+            },
+            {
+              "start": 86.19,
+              "end": 86.67,
+              "confidence": 1
+            },
+            {
+              "start": 86.7,
+              "end": 87.45,
+              "confidence": 1
+            },
+            {
+              "start": 87.93,
+              "end": 88.38,
+              "confidence": 0.6172
+            },
+            {
+              "start": 88.38,
+              "end": 89.01,
+              "confidence": 1
+            },
+            {
+              "start": 89.01,
+              "end": 89.52,
+              "confidence": 1
+            },
+            {
+              "start": 89.61,
+              "end": 89.85,
+              "confidence": 0.8182
+            },
+            {
+              "start": 89.85,
+              "end": 90.69,
+              "confidence": 1
+            }
+          ],
+          "comparisons": [
+            {
+              "seam": 69,
+              "sharedEnd": 73,
+              "left": {
+                "before": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "inside": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "crossing": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "after": {
+                  "minEdits": 10,
+                  "ties": 48,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 76.23,
+                      "end": 80.58,
+                      "words": 8,
+                      "minConfidence": 0.5708
+                    },
+                    {
+                      "start": 76.23,
+                      "end": 81.3,
+                      "words": 9,
+                      "minConfidence": 0.5708
+                    },
+                    {
+                      "start": 76.23,
+                      "end": 81.93,
+                      "words": 10,
+                      "minConfidence": 0.5708
+                    },
+                    {
+                      "start": 76.5,
+                      "end": 81.3,
+                      "words": 8,
+                      "minConfidence": 0.5708
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "before": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "inside": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "crossing": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "after": {
+                  "minEdits": 10,
+                  "ties": 48,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 76.23,
+                      "end": 80.58,
+                      "words": 8,
+                      "minConfidence": 0.5708
+                    },
+                    {
+                      "start": 76.23,
+                      "end": 81.3,
+                      "words": 9,
+                      "minConfidence": 0.5708
+                    },
+                    {
+                      "start": 76.23,
+                      "end": 81.93,
+                      "words": 10,
+                      "minConfidence": 0.5708
+                    },
+                    {
+                      "start": 76.5,
+                      "end": 81.3,
+                      "words": 8,
+                      "minConfidence": 0.5708
+                    }
+                  ]
+                }
+              },
+              "differences": [
+                {
+                  "index": 4,
+                  "leftReferenceCount": 0,
+                  "rightReferenceCount": 0,
+                  "leftOccurrences": [],
+                  "rightOccurrences": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "mode": "gain",
+          "gain": 2.608067014898575,
+          "rms": 0.01150277191062388,
+          "pcm16Sha256": "4556b0ea742ca1b7cab0bcd25ab42c5358882157bf60e59c8d8a908091704ac7",
+          "decodedWords": 24,
+          "referenceEdits": 8,
+          "referenceWER": 0.36363636363636365,
+          "wordIntervals": [
+            {
+              "start": 76.23,
+              "end": 76.5,
+              "confidence": 1
+            },
+            {
+              "start": 76.5,
+              "end": 76.92,
+              "confidence": 1
+            },
+            {
+              "start": 76.92,
+              "end": 77.52,
+              "confidence": 1
+            },
+            {
+              "start": 77.55,
+              "end": 78.36,
+              "confidence": 0.5507
+            },
+            {
+              "start": 78.36,
+              "end": 79.02,
+              "confidence": 1
+            },
+            {
+              "start": 79.02,
+              "end": 79.47,
+              "confidence": 1
+            },
+            {
+              "start": 79.47,
+              "end": 79.56,
+              "confidence": 1
+            },
+            {
+              "start": 79.56,
+              "end": 80.58,
+              "confidence": 1
+            },
+            {
+              "start": 80.61,
+              "end": 81.3,
+              "confidence": 1
+            },
+            {
+              "start": 81.6,
+              "end": 81.93,
+              "confidence": 1
+            },
+            {
+              "start": 81.96,
+              "end": 82.44,
+              "confidence": 0.5533
+            },
+            {
+              "start": 82.5,
+              "end": 83.64,
+              "confidence": 1
+            },
+            {
+              "start": 83.64,
+              "end": 83.88,
+              "confidence": 1
+            },
+            {
+              "start": 83.94,
+              "end": 84.21,
+              "confidence": 1
+            },
+            {
+              "start": 84.21,
+              "end": 84.69,
+              "confidence": 1
+            },
+            {
+              "start": 84.69,
+              "end": 85.38,
+              "confidence": 1
+            },
+            {
+              "start": 85.38,
+              "end": 86.19,
+              "confidence": 1
+            },
+            {
+              "start": 86.19,
+              "end": 86.67,
+              "confidence": 1
+            },
+            {
+              "start": 86.7,
+              "end": 87.45,
+              "confidence": 1
+            },
+            {
+              "start": 87.93,
+              "end": 88.38,
+              "confidence": 0.7092
+            },
+            {
+              "start": 88.38,
+              "end": 89.01,
+              "confidence": 1
+            },
+            {
+              "start": 89.01,
+              "end": 89.52,
+              "confidence": 1
+            },
+            {
+              "start": 89.61,
+              "end": 89.85,
+              "confidence": 0.8539
+            },
+            {
+              "start": 89.85,
+              "end": 90.69,
+              "confidence": 1
+            }
+          ],
+          "comparisons": [
+            {
+              "seam": 69,
+              "sharedEnd": 73,
+              "left": {
+                "before": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "inside": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "crossing": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "after": {
+                  "minEdits": 10,
+                  "ties": 48,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 76.23,
+                      "end": 80.58,
+                      "words": 8,
+                      "minConfidence": 0.5507
+                    },
+                    {
+                      "start": 76.23,
+                      "end": 81.3,
+                      "words": 9,
+                      "minConfidence": 0.5507
+                    },
+                    {
+                      "start": 76.23,
+                      "end": 81.93,
+                      "words": 10,
+                      "minConfidence": 0.5507
+                    },
+                    {
+                      "start": 76.5,
+                      "end": 81.3,
+                      "words": 8,
+                      "minConfidence": 0.5507
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "before": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "inside": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "crossing": {
+                  "minEdits": null,
+                  "ties": 0,
+                  "exact": 0,
+                  "examples": []
+                },
+                "after": {
+                  "minEdits": 10,
+                  "ties": 48,
+                  "exact": 0,
+                  "examples": [
+                    {
+                      "start": 76.23,
+                      "end": 80.58,
+                      "words": 8,
+                      "minConfidence": 0.5507
+                    },
+                    {
+                      "start": 76.23,
+                      "end": 81.3,
+                      "words": 9,
+                      "minConfidence": 0.5507
+                    },
+                    {
+                      "start": 76.23,
+                      "end": 81.93,
+                      "words": 10,
+                      "minConfidence": 0.5507
+                    },
+                    {
+                      "start": 76.5,
+                      "end": 81.3,
+                      "words": 8,
+                      "minConfidence": 0.5507
+                    }
+                  ]
+                }
+              },
+              "differences": [
+                {
+                  "index": 4,
+                  "leftReferenceCount": 0,
+                  "rightReferenceCount": 0,
+                  "leftOccurrences": [],
+                  "rightOccurrences": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
