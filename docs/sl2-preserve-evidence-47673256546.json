@@ -1,0 +1,165 @@
+{
+  "run": 47673256546,
+  "metrics": [
+    {
+      "job_id": 146157092698,
+      "candidate": "d3fdce5d696c022ad3ed49a4380423b26c8e8892",
+      "corpusPartition": "calibration",
+      "manifestSha256": "9ffdbd94c116f138f7c87018f6165252d1ac95e24d2e4be990f0d6a98ef94bd6",
+      "config": {
+        "modelId": "onnx-community/whisper-base",
+        "preferredDevice": "wasm",
+        "language": "russian",
+        "quality": "accurate",
+        "chunkSeconds": 27,
+        "overlapSeconds": 4,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "pcmSha256": "7fe718c681ad415e670337b855f80ed58fc58e86a9a6ba2640753a3ca307180c",
+      "durationSeconds": 287.63,
+      "referenceWords": 442,
+      "baseline": {
+        "wer": 0.3552036199095023,
+        "cer": 0.16374269005847952,
+        "recognizedWords": 431,
+        "seconds": 76.00410000000007,
+        "rtf": 0.26424260334457483
+      },
+      "historicalGate": {
+        "wer": 0.3552036199095023,
+        "cer": 0.16374269005847952
+      },
+      "recovered": {
+        "wer": 0.3552036199095023,
+        "cer": 0.16374269005847952,
+        "recognizedWords": 431,
+        "seconds": 76.00410000000007,
+        "rtf": 0.26424260334457483
+      },
+      "extraInferenceSeconds": 0,
+      "retries": [],
+      "originalRowsPreserved": true,
+      "thresholdPass": true,
+      "scope": "Diagnostic review view: preserves original assembled and raw text, does not remerge or claim automatic correction. Observed corpora only; no fourth inference.",
+      "externalNetwork": {
+        "requests": 23,
+        "uploads": 0
+      }
+    },
+    {
+      "job_id": 146157092413,
+      "candidate": "d3fdce5d696c022ad3ed49a4380423b26c8e8892",
+      "corpusPartition": "holdout",
+      "manifestSha256": "1a855f42ee0a315476fe95f2cca1b56fff7df94b8b58370fcfa3f8447c7ca938",
+      "config": {
+        "modelId": "onnx-community/whisper-base",
+        "preferredDevice": "wasm",
+        "language": "russian",
+        "quality": "accurate",
+        "chunkSeconds": 27,
+        "overlapSeconds": 4,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "pcmSha256": "93e3677f0f04d54a60e6a5bd89853683d12465cd10d47df8985560e60b21c2d6",
+      "durationSeconds": 311.93,
+      "referenceWords": 518,
+      "baseline": {
+        "wer": 0.34942084942084944,
+        "cer": 0.19066147859922178,
+        "recognizedWords": 469,
+        "seconds": 105.58259999999993,
+        "rtf": 0.3384817106402075
+      },
+      "historicalGate": {
+        "wer": 0.34942084942084944,
+        "cer": 0.19066147859922178
+      },
+      "recovered": {
+        "wer": 0.34942084942084944,
+        "cer": 0.19066147859922178,
+        "recognizedWords": 469,
+        "seconds": 105.58259999999993,
+        "rtf": 0.3384817106402075
+      },
+      "extraInferenceSeconds": 0,
+      "retries": [],
+      "originalRowsPreserved": true,
+      "thresholdPass": true,
+      "scope": "Diagnostic review view: preserves original assembled and raw text, does not remerge or claim automatic correction. Observed corpora only; no fourth inference.",
+      "externalNetwork": {
+        "requests": 21,
+        "uploads": 0
+      }
+    },
+    {
+      "job_id": 146157092685,
+      "candidate": "d3fdce5d696c022ad3ed49a4380423b26c8e8892",
+      "corpusPartition": "third",
+      "manifestSha256": "2d7f68c92b8037cb2927164978a7008b6723e8e358fb180062aef5ad4d3d0e7c",
+      "config": {
+        "modelId": "onnx-community/whisper-base",
+        "preferredDevice": "wasm",
+        "language": "russian",
+        "quality": "accurate",
+        "chunkSeconds": 27,
+        "overlapSeconds": 4,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "pcmSha256": "4210299df8db9e927107581554716e5250cec8fa5737c4b34a2dbd43f7948f84",
+      "durationSeconds": 256.43,
+      "referenceWords": 412,
+      "baseline": {
+        "wer": 0.44902912621359226,
+        "cer": 0.23970290344361916,
+        "recognizedWords": 407,
+        "seconds": 78.24039999999997,
+        "rtf": 0.3051140662169012
+      },
+      "historicalGate": {
+        "wer": 0.42961165048543687,
+        "cer": 0.2265361242403781
+      },
+      "recovered": {
+        "wer": 0.41019417475728154,
+        "cer": 0.19817690749493586,
+        "recognizedWords": 436,
+        "seconds": 83.69349999999997,
+        "rtf": 0.32637951877705407
+      },
+      "extraInferenceSeconds": 5.453100000000005,
+      "retries": [
+        {
+          "start": 23,
+          "from": 27,
+          "to": 46,
+          "energy": {
+            "rms": 0.01666794912441096,
+            "activeRatio": 0.5833333333333334,
+            "shouldRetry": true
+          },
+          "seconds": 5.453100000000005,
+          "state": "appended-for-review",
+          "reason": null,
+          "originalWords": 7,
+          "additionalWords": 29
+        }
+      ],
+      "originalRowsPreserved": true,
+      "thresholdPass": true,
+      "scope": "Diagnostic review view: preserves original assembled and raw text, does not remerge or claim automatic correction. Observed corpora only; no fourth inference.",
+      "externalNetwork": {
+        "requests": 28,
+        "uploads": 0
+      }
+    }
+  ]
+}
