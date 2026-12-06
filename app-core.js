@@ -268,12 +268,14 @@
     els.lastSourceText.textContent = displaySurfaceLabel(actualSurface);
     videoTrack?.addEventListener('ended', () => {
       if (!state.captureRecorder) return;
+      state.liveSession?.log({type:'display-ended'});
       state.captureRecordingError = 'Демонстрация экрана завершилась';
       stopCapture();
     }, { once: true });
     systemTracks.forEach((track) => {
       track.addEventListener('ended', () => {
         if (!state.captureRecorder) return;
+        state.liveSession?.log({type:'system-audio-ended'});
         state.captureRecordingError = 'Звуковая дорожка встречи завершилась';
         stopCapture();
       }, { once: true });
@@ -294,6 +296,7 @@
     });
     state.micStream?.getAudioTracks().forEach((track) => {
       track.addEventListener('ended', () => {
+        state.liveSession?.log({type:'microphone-ended'});
         if (state.captureRecorder?.state !== 'recording') return;
         setIndicator(els.micIndicator, els.micStatus, false, 'Микрофон отключился; звук встречи продолжается');
         showCaptureDiagnostic('Микрофон отключился', 'Звук встречи продолжает записываться, но твой микрофон больше недоступен.', { retryTab: false, testMic: false });
@@ -867,9 +870,14 @@
 
   let machineText = '';
   let editorDirty = false;
+  function persistLiveEditor() {
+    const live=state.liveSession;
+    if(live)void live.saveEditor({text:els.transcript.value,machineText,dirty:editorDirty,speakers:[...live.speakers]})
+      .catch(error=>showToast(`Правки не сохранены: ${error.message}`,'error'));
+  }
   els.transcript.addEventListener('input', () => {
     editorDirty = true;
-    if(state.liveSession)void state.liveSession.saveEditor({text:els.transcript.value,machineText}).catch(error=>showToast(`Правки не сохранены: ${error.message}`,'error'));
+    persistLiveEditor();
   });
   function updateEditor(next) {
     const el = els.transcript;
@@ -899,21 +907,33 @@
     updateWordCount(); els.audioDuration.textContent = formatTime(state.currentDuration);
   }
 
+  function segmentKey(segment) {
+    return JSON.stringify([segment.timestamp,segment.text]);
+  }
+
+  function labelledTranscript(segments, transcript) {
+    if (segments.some(segment => segment.speaker)) return transcriptFromSegments(segments);
+    return transcript;
+  }
+
   function renderResult(output) {
   const transcript = String(output?.text || '').trim();
+  const live=state.liveSession;
   const rawChunks = Array.isArray(output?.chunks) ? output.chunks : [];
   const chunks = rawChunks.filter((chunk) => chunk && typeof chunk === 'object').map((chunk) => {
     const ts = Array.isArray(chunk.timestamp) ? chunk.timestamp : [];
     const start = Number.isFinite(ts[0]) ? Math.max(0, ts[0]) : 0;
     const end = Number.isFinite(ts[1]) ? Math.max(start, ts[1]) : start;
-    return {
+    const segment = {
       text: String(chunk.text || '').trim(),
       speaker: String(chunk.speaker || ''),
       timestamp: [start, end],
     };
+    if(live)segment.speaker=live.speakers.get(segmentKey(segment))??segment.speaker;
+    return segment;
   }).filter((chunk) => chunk.text);
   state.lastSegments = chunks;
-  updateEditor(transcript);
+  updateEditor(live?labelledTranscript(chunks,transcript):transcript);
   updateWordCount();
   els.segmentCount.textContent = String(chunks.length);
   els.audioDuration.textContent = formatTime(state.currentDuration);
@@ -935,8 +955,19 @@
       select.setAttribute('aria-label', `Говорящий в сегменте ${index + 1}`);
       select.append(new Option('Без имени', ''));
       speakerNames.forEach((name) => select.append(new Option(name, name)));
+      if(chunk.speaker&&!speakerNames.includes(chunk.speaker))select.append(new Option(chunk.speaker,chunk.speaker));
       select.value = chunk.speaker;
-      select.addEventListener('change', () => { chunk.speaker = select.value; rebuildTranscriptFromSegments(); });
+      select.addEventListener('change', () => {
+        chunk.speaker=select.value;
+        if(!live){rebuildTranscriptFromSegments();return;}
+        const key=segmentKey(chunk);
+        if(chunk.speaker)live.speakers.set(key,chunk.speaker);
+        else live.speakers.delete(key);
+        machineText=labelledTranscript(chunks,transcript);
+        if(!editorDirty)els.transcript.value=machineText;
+        updateWordCount();
+        persistLiveEditor();
+      });
       row.append(t, select, x);
     } else row.append(t, x);
     els.segmentsList.append(row);
@@ -946,12 +977,16 @@
   els.resultBlock.classList.remove('hidden');
 }
 
-  function rebuildTranscriptFromSegments() {
-    if (!state.lastSegments.length) return;
-    els.transcript.value = state.lastSegments.map((segment) => {
+  function transcriptFromSegments(segments) {
+    return segments.map((segment) => {
       const text = String(segment.text || '').trim();
       return segment.speaker ? `${segment.speaker}: ${text}` : text;
     }).filter(Boolean).join('\n');
+  }
+
+  function rebuildTranscriptFromSegments() {
+    if (!state.lastSegments.length) return;
+    els.transcript.value = transcriptFromSegments(state.lastSegments);
     updateWordCount();
   }
 
@@ -1106,13 +1141,16 @@
     attach:session=>{state.liveSession=session;},
     duration:seconds=>{state.currentDuration=seconds;els.audioDuration.textContent=formatTime(seconds);},
     continueCapture:source=>{if(source==='live'){setMode('live');void startCapture();}else{setMode('dictaphone');void startDictaphone();}},
-    restoreEditor:editor=>{els.transcript.value=editor.text;machineText=editor.machineText||'';editorDirty=true;updateWordCount();},
+    restoreEditor:editor=>{
+      els.transcript.value=editor.text;machineText=editor.machineText||'';editorDirty=editor.dirty??true;
+      state.liveSession.speakers=new Map(editor.speakers??[]);updateWordCount();
+    },
     busy:()=>state.transcriptionBusy||!!state.captureRecorder||!!state.dictaphoneRecorder,
     begin:(reset=true)=>{if(reset)resetResult();document.body.dataset.liveIncomplete='true';setTranscriptionBusy(true);},
     end:()=>setTranscriptionBusy(false),
     result:(output,complete)=>{
       document.body.dataset.liveIncomplete=complete?'false':'true';
-      renderResult(output);renderLiveText(output.text);
+      renderResult(output);
       if(complete){setProgress(100,'ГОТОВО','Все сохранённые фрагменты обработаны.');if(state.liveSession?.ended)void window.SpeechLabFiles?.saveMeeting();}
     },
     audio:(blob,duration)=>{selectFile(new File([blob],`recovered_${timestampForFile()}.${blob.type.includes('ogg')?'ogg':'webm'}`,{type:blob.type}),{live:true,recorded:true,keepMode:true,duration});},

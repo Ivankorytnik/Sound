@@ -82,7 +82,7 @@ export function install(hooks){
 }
 class Session{
   constructor(hooks){
-    this.hooks=hooks;this.rows=[];this.paused=false;this.recording=false;this.ended=false;this.archives=Promise.resolve();
+    this.hooks=hooks;this.rows=[];this.speakers=new Map();this.paused=false;this.recording=false;this.ended=false;this.archives=Promise.resolve();
     this.c=client(e=>this.event(e));
     $('liveTranscriptStage').textContent='Предварительная стенограмма · запись и обработка могут продолжаться';
     $('liveSaveNow').disabled=false;$('liveRecognitionPause').disabled=false;
@@ -170,8 +170,8 @@ class Session{
     $('liveRecognitionPause').disabled=this.complete;
     const blob=await this.c.call('original').catch(()=>null);
     if(blob)this.hooks.audio(blob,this.session.capturedSamples/16000);
+    if(this.session.editor)this.hooks.restoreEditor(this.session.editor);
     this.hooks.result(output(this.rows),!!this.session.complete);this.hooks.end();
-    if(this.session.editor){this.hooks.restoreEditor(this.session.editor);this.hooks.result(output(this.rows),!!this.session.complete);}
     $('liveContinueCapture').disabled=false;
   }
   async toggleRecognition(){

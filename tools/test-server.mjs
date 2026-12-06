@@ -3,12 +3,15 @@ import {readFile} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
 export const root=resolve(import.meta.dirname,'..');
 export async function serve({mock=false,port=8770,archiveBarrier=false}={}){
-  const control={fail:false,loads:[],holdArchiveCommit:false,archiveCommitBlocked:false};
+  const control={fail:false,loads:[],inferenceDelay:0,holdArchiveCommit:false,archiveCommitBlocked:false};
   const server=createServer(async(req,res)=>{
     try{
       const url=new URL(req.url,'http://localhost');
       if(url.pathname==='/test-engine-load'){control.loads.push(JSON.parse(url.searchParams.get('candidate')));res.end('ok');return;}
-      if(url.pathname==='/test-engine-infer'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({fail:control.fail}));return;}
+      if(url.pathname==='/test-engine-infer'){
+        if(control.inferenceDelay)await new Promise(resolve=>setTimeout(resolve,control.inferenceDelay));
+        res.setHeader('Content-Type','application/json');res.end(JSON.stringify({fail:control.fail}));return;
+      }
       if(archiveBarrier&&url.pathname==='/test-archive-commit'){
         if(control.holdArchiveCommit){control.archiveCommitBlocked=true;return;}
         res.end('ok');return;

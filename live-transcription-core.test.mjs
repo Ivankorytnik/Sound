@@ -59,6 +59,22 @@ test('Detailed seam tolerates one clipped word, retains raw data and review flag
   assert.equal(mergeWindow(a,{...b,text:changed}).text,changed);
   assert.equal(mergeWindow(a,{...b,chunks:[{text:b.text,timestamp:[30,40]}]}).text,b.text);
 });
+test('Drop a clipped segment only when the earlier segment covers its timestamp',()=>{
+  const a={start:23*16000,end:50*16000,text:'Бюджет составляет 125000 рублей.',precision:'segment',
+    chunks:[{text:'Бюджет составляет 125000 рублей.',timestamp:[43.44,48.2]}]};
+  const b={start:46*16000,end:69*16000,text:'тысяч рублей. Подготовьте документы.',precision:'segment',
+    chunks:[{text:'тысяч рублей.',timestamp:[46,48]},{text:'Подготовьте документы.',timestamp:[48,52]}]};
+  const result=mergeWindow(a,b);
+  assert.equal(result.text,'Подготовьте документы.');
+  assert.equal(result.trimmedWords,2);
+  assert.equal(result.boundaryReview,true);
+  assert.deepEqual(result.rawChunks,b.chunks);
+  const later={...b,chunks:[{...b.chunks[0],timestamp:[48.3,49.8]},b.chunks[1]]};
+  assert.equal(mergeWindow(a,later).text,b.text);
+  const otherTopic={...b,text:'тысяч литров. Подготовьте документы.',chunks:[{...b.chunks[0],text:'тысяч литров.'},b.chunks[1]]};
+  assert.equal(mergeWindow(a,otherTopic).text,otherTopic.text);
+  assert.equal(mergeWindow(a,{...b,text:'тысяч рублей.',chunks:[b.chunks[0]]}).text,'тысяч рублей.');
+});
 test('Three hours, all profiles, exact coverage and bounded windows',()=>{
   for(const profile of [{chunk:29,overlap:0},p,{chunk:27,overlap:4},{chunk:26,overlap:5},{chunk:20,overlap:4}]){
     let s={profile,nextStart:0,coveredEnd:0,capturedSamples:16000*10800+127,captureEnded:true},w,count=0;

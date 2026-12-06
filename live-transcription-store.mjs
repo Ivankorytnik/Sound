@@ -2,7 +2,7 @@ import {nextWindow,wavHeader,pcm16} from "./live-transcription-core.mjs";
 const DB_NAME="speechlab-live-v2";
 const durable={durability:'strict'};
 function request(r){return new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
-function done(tx){return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error||new Error("IndexedDB transaction aborted"));});}
+function done(tx){return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||new Error("IndexedDB transaction aborted"));});}
 async function checksum(samples){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',samples))).map(v=>v.toString(16).padStart(2,'0')).join('');}
 export async function openStore(){
   const req=indexedDB.open(DB_NAME,2);

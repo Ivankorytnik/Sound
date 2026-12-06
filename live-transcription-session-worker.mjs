@@ -8,7 +8,7 @@ let releaseLock;
 let idle=Promise.resolve(),resolveIdle;
 let warming=null;
 const send=(type,data={})=>postMessage({type,...data});
-const errorText=e=>String(e?.message||e);
+const errorText=e=>e?.name==='QuotaExceededError'?'Недостаточно места в локальном хранилище.':String(e?.message||e);
 async function status(){
   const session=await store.getSession(db,id);
   send('status',{session,paused});return session;

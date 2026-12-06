@@ -23,6 +23,21 @@ export function wordKey(word) {
   return word.toLocaleLowerCase("ru").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"");
 }
 
+function clippedPrefix(previous,current,words){
+  const left=previous.chunks?.at(-1),right=current.chunks?.[0];
+  if(!left||!right)return 0;
+  const [leftStart,leftEnd]=left.timestamp||[],[rightStart,rightEnd]=right.timestamp||[];
+  const seam=current.start/16000;
+  if(!(leftStart<seam-0.25&&rightStart===seam&&rightEnd>seam&&rightEnd<=Math.min(leftEnd,previous.end/16000)))return 0;
+  const clipped=normalizedWords(right.text).map(wordKey);
+  if(clipped.length<2||clipped.length>3||clipped.length>=words.length)return 0;
+  // Keep the earlier complete segment when the decoder emitted only its tail.
+  // Preserve the alternative decoding in rawChunks for review.
+  const anchor=clipped.at(-1);
+  if(anchor.length<4||anchor!==wordKey(normalizedWords(left.text).at(-1)||''))return 0;
+  return clipped.every((word,index)=>word&&word===wordKey(words[index]))?clipped.length:0;
+}
+
 export function mergeWindow(previous, current) {
   const words=normalizedWords(current.text);
   const overlap=previous&&current.start>previous.start?Math.max(0,Math.min(previous.end,current.end)-current.start):0;
@@ -57,6 +72,10 @@ export function mergeWindow(previous, current) {
         const mismatches=tail.reduce((count,w,i)=>count+(!w||w!==prefix[i]?1:0),0);
         if(mismatches===1&&tail.slice(-3).every((w,i)=>w&&w===prefix[n-3+i])){trim=n;approximateTrim=true;break;}
       }
+    }
+    if(!trim&&current.precision==='segment'&&previous.precision==='segment'){
+      trim=clippedPrefix(previous,current,words);
+      approximateTrim=trim>0;
     }
   }
   const text=words.slice(trim).join(" ");

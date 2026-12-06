@@ -64,5 +64,15 @@ try{
   await page.waitForFunction(()=>c.events.some(e=>e.type==='storage-error'));
   const gap=await page.evaluate(()=>c.call('snapshot'));assert.equal(gap.session.capturedSamples,0);assert.match(gap.session.captureError,/gap/);
   checks.push('storage sequence failure does not advance saved checkpoint');
+  control.inferenceDelay=600;
+  const priorLoads=control.loads.length;
+  await page.evaluate(async()=>{c.w.terminate();await setup('overload',false,'onnx-community/whisper-large-v3-turbo');blocks(0,20);});
+  await page.waitForFunction(()=>c.events.some(e=>e.type==='status'&&e.session.capturedSamples===320000));
+  const backlog=await page.evaluate(()=>c.call('snapshot'));
+  assert.ok(backlog.session.coveredEnd<backlog.session.capturedSamples);
+  await page.evaluate(()=>feed.postMessage({type:'end',samples:320000}));
+  await page.waitForFunction(()=>c.events.some(e=>e.type==='complete'));
+  assert.deepEqual(control.loads.slice(priorLoads).map(({modelId,device})=>[modelId,device]),[['onnx-community/whisper-large-v3-turbo','wasm']]);
+  checks.push('slow inference grows the stored queue while one fixed Whisper candidate drains it');
   await mkdir(`${root}/test-results`,{recursive:true});await writeFile(`${root}/test-results/resilience.json`,JSON.stringify({checks,asr:'mocked'},null,2));console.log(JSON.stringify({checks,asr:'mocked'},null,2));
 }finally{await browser?.close();server.close();}
