@@ -1,6 +1,6 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-import {writeFile,mkdir} from 'node:fs/promises';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {serve,root} from './test-server.mjs';
 const {server,url}=await serve({mock:true,port:8773});let browser;
 try{
@@ -93,10 +93,42 @@ try{
   await page.locator('.live-session-panel details').evaluate(e=>e.open=true);await page.locator('#liveRecoveryList button').first().click();
   await page.waitForFunction(()=>document.querySelector('#liveSessionStatus').textContent.includes('Исходное аудио не прошло проверку'));
   const downloads=[];page.on('download',d=>downloads.push(d.suggestedFilename()));
-  await page.click('#liveSaveNow');await page.waitForFunction(()=>document.querySelector('#liveSessionStatus').textContent.includes('выгружено не полностью'));
-  assert.ok(downloads.some(n=>n.endsWith('.json')));assert.ok(downloads.some(n=>n.endsWith('-recognition-16k.wav')));
-  assert.equal(downloads.some(n=>n.endsWith('.webm')),false);
-  result.checks.push('UI explicitly reports incomplete original export and offers separate PCM salvage');
+  // Chromium delivers download events asynchronously relative to DOM status.
+  // Wait for both real files, then validate their contents; do not treat a
+  // success notification as evidence that the fallback download completed.
+  try{
+    const [jsonDownload,wavDownload]=await Promise.all([
+      page.waitForEvent('download',{predicate:d=>d.suggestedFilename().endsWith('.json'),timeout:15000}),
+      page.waitForEvent('download',{predicate:d=>d.suggestedFilename().endsWith('-recognition-16k.wav'),timeout:15000}),
+      (async()=>{await page.click('#liveSaveNow');await page.waitForFunction(()=>document.querySelector('#liveSessionStatus').textContent.includes('выгружено не полностью'));})()
+    ]);
+    assert.match(await page.locator('#liveSessionStatus').textContent(),/Отдельно выгружен PCM/);
+    assert.equal(await jsonDownload.failure(),null);
+    assert.equal(await wavDownload.failure(),null);
+    const snapshot=JSON.parse(await readFile(await jsonDownload.path(),'utf8'));
+    assert.equal(snapshot.session.id,'integrity');
+    assert.equal(snapshot.session.capturedSamples,32000);
+    assert.equal(snapshot.session.originalBytes,9);
+    assert.equal(snapshot.archiveChunks.length,3);
+    const wav=await readFile(await wavDownload.path());
+    assert.equal(wav.length,44+32000*2);
+    assert.equal(wav.toString('ascii',0,4),'RIFF');
+    assert.equal(wav.toString('ascii',8,12),'WAVE');
+    assert.equal(wav.readUInt32LE(24),16000);
+    assert.equal(wav.readUInt16LE(22),1);
+    assert.equal(wav.readUInt16LE(34),16);
+    assert.equal(wav.toString('ascii',36,40),'data');
+    assert.equal(wav.readUInt32LE(40),64000);
+    assert.equal(wav.readInt16LE(44),3277);
+    assert.equal(wav.readInt16LE(44+15999*2),3277);
+    assert.equal(wav.readInt16LE(44+16000*2),6553);
+    assert.equal(wav.readInt16LE(wav.length-2),6553);
+    assert.equal(downloads.some(n=>/\.(webm|ogg|m4a)$/i.test(n)),false);
+  }catch(e){
+    console.error('PCM salvage diagnostic:',JSON.stringify({downloads,status:await page.locator('#liveSessionStatus').textContent()}));
+    throw e;
+  }
+  result.checks.push('UI explicitly reports incomplete original export; downloaded JSON and exact PCM WAV contents verified');
   result.status='PASS';result.limitations='Real OPFS/IndexedDB, synthetic bytes and deliberate file corruption; not physical disk failure or OS power loss.';
   await mkdir(`${root}/test-results`,{recursive:true});await writeFile(`${root}/test-results/archive-integrity.json`,JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));
 }finally{await browser?.close();server.close();}

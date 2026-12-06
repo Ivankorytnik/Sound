@@ -36,6 +36,10 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium
+      - name: Validate QA script syntax
+        run: |
+          node --check tools/historical-quality-benchmark.mjs
+          node --check tools/live-archive-integrity-test.mjs
       - name: Guarded seam candidate unit cases (not product code)
         run: node --test tools/guarded-seam-candidate.test.mjs
       - name: Prepare 24 fixed public Russian clips

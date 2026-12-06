@@ -150,7 +150,7 @@ try{
       const measured=score(seamNormalize(results.map(r=>r.text).join(' ')),liveSeconds);
       return {policy,...measured,regression:measured.wer>before.wer||measured.cer>before.cer,reasons,seams:results.map(({startSeconds,removed,candidate,reason,review,timing})=>({startSeconds,removed,candidate,reason,review,timing}))};
     });
-    const diagnostics={rawUnmerged:score(rows.map(r=>r.rawText).join(' '),legacyAssemblyOnLiveDecodes:score(legacyNormalize(assembled.join(' ')),liveSeconds),legacyWordsRemoved:removed,comparedWindows:seamDiagnostics.filter(r=>r.hasHistoricalProgress).length,matchingHistoricalWindows:seamDiagnostics.filter(r=>r.matchesHistoricalAfterLegacy===true).length,seams:seamDiagnostics,experimentalPolicies:policies};
+    const diagnostics={rawUnmerged:score(rows.map(r=>r.rawText).join(' '),liveSeconds),legacyAssemblyOnLiveDecodes:score(legacyNormalize(assembled.join(' ')),liveSeconds),legacyWordsRemoved:removed,comparedWindows:seamDiagnostics.filter(r=>r.hasHistoricalProgress).length,matchingHistoricalWindows:seamDiagnostics.filter(r=>r.matchesHistoricalAfterLegacy===true).length,seams:seamDiagnostics,experimentalPolicies:policies};
     return {config,pcmSha256,referenceWords:words(reference).length,durationSeconds:audio.length/16000,
       preparationSeconds:preparation.seconds,baseline:before,live:after,diagnostics,
       windows:rows.map(r=>({start:r.start/16000,end:r.end/16000,seconds:r.seconds,trimmedWords:r.trimmedWords,needsReview:r.boundaryReview})),
