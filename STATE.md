@@ -168,3 +168,10 @@
 
 - Branch qa/sl2-qa-05-evidence-20261206, input acb008a06433963733841f235cd69e966afc6d2c, main feature candidate unchanged. Readback of diagnostic helper confirmed blob ff5f9d3ffecb022dbb4d030ac278182319cbca2b.
 - Added new focused helper tests, targeted third probe, and no-inference fourth freeze protocol/script in one diagnostic commit. CI runs only the two new jobs on this branch, no full historical or platform reruns. Exact third manifest/PCM checks; fourth selection frozen rule before any ASR. See docs/SL2_QA_05_PREREGISTRATION.md. Status NOT RUN/NOT VERIFIED until actual CI evidence. LT-05 partial, LT-06 FAIL, LT-07 not admitted. No product modifications/deploy; budget 0.
+
+
+## SL2-QA-05 EVIDENCE COMPLETION — fourth corpus freeze 06.12.2026
+
+- Input HEAD c8ec3e51409623c9f2fb30c9bd3d5822635124cf confirmed. Workflow 47667005116; freeze-fourth job 146137174959 SUCCESS, actual checkout confirmed from decoded log. Fourth status READY_NO_INFERENCE, 24 samples (12/12 dataset labels), manifest SHA-256 f023b3a7263d7bb711ce8facba571d5dedd3b4b5c2f0e5bdbba56c341d0caae3. Metadata SHA matches third. Independent comparison against frozen earlier four/calibration/holdout/third: 72 distinct prior basenames, raw audio hashes and reference hashes, 24 distinct new values for each, zero intersections (normalized reference check also enforced by freeze script). No inference on fourth.
+- Manifest evidence saved and reread at docs/speechlab-fourth-manifest-evidence.json, commit 97384dfb974f69a8121546d74a1c26e9c1dd4e18, blob ec713817e45be482fee6735fe6655fd4709a8818. Artifact 15995212094, API digest sha256:2d15c01234af5436a373d27c7e92eb903514668363ac92f304dc5cb5f3920134 (ZIP not separately downloaded). Fourth is a disjoint same-domain read-speech set, not a real meeting corpus.
+- probe-third job 146137175254: validation step SUCCESS per API (five new unit cases and syntax check), targeted acoustic/reference diagnostics still in_progress. Full decoded log and seam evidence pending; no deletion rule justified yet. Do not rerun existing product/platform benchmarks. LT-05 partial, LT-06 FAIL, LT-07 not admitted. No product modifications/deploy; budget 0.
