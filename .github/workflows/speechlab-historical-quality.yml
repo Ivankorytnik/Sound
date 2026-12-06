@@ -1,0 +1,101 @@
+name: Speech Lab historical Russian quality and live latency
+on:
+  push:
+    branches: [feat/speechlab-live-transcription-20261201]
+    paths:
+      - '.github/workflows/speechlab-historical-quality.yml'
+      - 'tools/historical-quality-benchmark.mjs'
+      - 'tools/prepare-fleurs-expanded.py'
+      - 'tools/guarded-seam-candidate*.mjs'
+      - 'live-transcription-core.mjs'
+      - 'live-transcription-core.test.mjs'
+      - 'tools/prepare-fleurs-third.py'
+      - 'tools/prepare-fleurs-fourth.py'
+      - 'docs/speechlab-fourth-manifest-evidence.json'
+      - 'docs/speechlab-third-manifest-evidence.json'
+      - 'live-transcription-mixed-precision.test.mjs'
+      - 'live-transcription-session-worker.mjs'
+      - 'transcription-*.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  historical:
+    # Free public standard runners; public corpus only; no external ASR.
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ae5a8ee11f9ba80e325278e00572b30ae2314775
+          path: test-results/historical
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked browser
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: Validate QA script syntax
+        run: |
+          node --check tools/historical-quality-benchmark.mjs
+          node --check tools/live-archive-integrity-test.mjs
+      - name: Guarded seam product and focused unit cases
+        run: node --test live-transcription-core.test.mjs live-transcription-mixed-precision.test.mjs tools/guarded-seam-candidate.test.mjs
+      - name: Prepare unchanged calibration and disjoint 24-clip holdout
+        run: python tools/prepare-fleurs-expanded.py
+      - name: Real historical vs live inference on both fixed partitions
+        shell: bash
+        run: |
+          set +e
+          node tools/historical-quality-benchmark.mjs
+          calibration=$?
+          BENCH_HOLDOUT=1 node tools/historical-quality-benchmark.mjs
+          holdout=$?
+          test "$calibration" -eq 0 && test "$holdout" -eq 0
+      - name: Verify frozen third and untouched fourth partitions; unchanged quality gate
+        shell: bash
+        run: |
+          set +e
+          python tools/prepare-fleurs-third.py && BENCH_THIRD=1 node tools/historical-quality-benchmark.mjs
+          third=$?
+          python tools/prepare-fleurs-fourth.py && BENCH_FOURTH=1 node tools/historical-quality-benchmark.mjs
+          fourth=$?
+          test "$third" -eq 0 && test "$fourth" -eq 0
+      - name: Numerical evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-russian-quality
+          path: test-results/metrics/historical-fleurs-*.json
+          if-no-files-found: warn
+          retention-days: 7
+  capture:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked browser
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: Real Whisper from AudioWorklet to UI on synthetic English audio
+        run: npm run test:real
+      - name: Numerical evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-capture-latency
+          path: test-results/real-capture.json
+          if-no-files-found: warn
+          retention-days: 7

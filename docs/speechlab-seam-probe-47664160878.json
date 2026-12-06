@@ -1,0 +1,153 @@
+{
+  "candidate": "660c6d32118a90daeb60da1558f3e2557a69159f",
+  "config": {
+    "modelId": "onnx-community/whisper-base",
+    "preferredDevice": "wasm",
+    "language": "russian",
+    "quality": "accurate",
+    "chunkSeconds": 27,
+    "overlapSeconds": 4,
+    "useVad": true,
+    "vadThreshold": 0.0035,
+    "detailedTimestamps": true,
+    "cleanup": "standard"
+  },
+  "pcmSha256": "93e3677f0f04d54a60e6a5bd89853683d12465cd10d47df8985560e60b21c2d6",
+  "durationSeconds": 311.93,
+  "windows": 14,
+  "inferenceSeconds": 84.81130000000003,
+  "probeSeconds": 8.856600000000006,
+  "conflicts": [
+    {
+      "startSeconds": 184,
+      "sharedEnd": 188,
+      "candidateWords": 5,
+      "mismatch": {
+        "different": 1,
+        "symbolic": 1,
+        "capitalized": 0,
+        "other": 0
+      },
+      "referenceClips": {
+        "scope": "Full intersecting public reference clips only, no word-level localization or selection",
+        "clipCount": 2,
+        "referenceWords": 42,
+        "left": {
+          "exactOccurrences": 0,
+          "minTokenEditDistance": 1
+        },
+        "right": {
+          "exactOccurrences": 0,
+          "minTokenEditDistance": 1
+        },
+        "differences": [
+          {
+            "index": 1,
+            "leftShape": {
+              "present": true,
+              "digits": 0,
+              "sign": true,
+              "currency": false,
+              "percent": false,
+              "betweenDigits": false
+            },
+            "rightShape": {
+              "present": true,
+              "digits": 0,
+              "sign": false,
+              "currency": false,
+              "percent": false,
+              "betweenDigits": false
+            },
+            "sameNonemptyDigitSequence": false,
+            "leftTokenOccurrences": 0,
+            "rightTokenOccurrences": 0
+          }
+        ]
+      },
+      "crops": [
+        {
+          "contextSeconds": 3,
+          "cropStart": 181,
+          "cropEnd": 191,
+          "seconds": 4.149,
+          "left": {
+            "context": 0,
+            "within": 0,
+            "valid": true
+          },
+          "right": {
+            "context": 0,
+            "within": 0,
+            "valid": true
+          },
+          "contextual": "neither",
+          "located": "neither",
+          "criticalTokens": [
+            {
+              "index": 1,
+              "left": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              },
+              "right": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              }
+            }
+          ]
+        },
+        {
+          "contextSeconds": 5,
+          "cropStart": 179,
+          "cropEnd": 193,
+          "seconds": 4.707600000000006,
+          "left": {
+            "context": 0,
+            "within": 0,
+            "valid": true
+          },
+          "right": {
+            "context": 0,
+            "within": 0,
+            "valid": true
+          },
+          "contextual": "neither",
+          "located": "neither",
+          "criticalTokens": [
+            {
+              "index": 1,
+              "left": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              },
+              "right": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              }
+            }
+          ]
+        }
+      ],
+      "earlierVariantSupported": false
+    }
+  ],
+  "conflictCount": 1,
+  "supportedEarlier": 0,
+  "scope": "Diagnostic only. Same public read-speech holdout. Model agreement is not ground truth. No automatic trimming or product changes.",
+  "externalNetwork": {
+    "requests": 21,
+    "uploads": 0
+  },
+  "evidence": {
+    "runId": 47664160878,
+    "jobId": 146128263156,
+    "artifactId": 15994455311,
+    "artifactZipSha256": "34c17b07879ef303bd82da1912e9ae5c764a6bdc5847506f8f4bdc5d5bf63776",
+    "source": "GitHub Actions decoded job log; artifact ZIP digest reported by Actions, not independently downloaded"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "speechlab-local-tests",
+  "private": true,
+  "scripts": {
+    "test": "node --test live-transcription-core.test.mjs live-transcription-mixed-precision.test.mjs live-transcription-store.test.mjs live-transcription-archive-store.test.mjs",
+    "test:browser": "node tools/live-browser-test.mjs",
+    "test:resilience": "node tools/live-resilience-test.mjs",
+    "test:crash": "node tools/live-browser-crash-test.mjs",
+    "test:archive": "node tools/live-archive-integrity-test.mjs",
+    "test:archive-load": "node tools/live-archive-load-test.mjs",
+    "test:offline": "node tools/live-offline-restart-test.mjs",
+    "test:offline-shell": "node tools/offline-shell-test.mjs",
+    "test:portable": "node tools/run-portable-checks.mjs",
+    "test:load": "node tools/live-storage-load-test.mjs",
+    "test:real": "node tools/live-real-capture-test.mjs",
+    "test:meeting": "node tools/live-meeting-capture-test.mjs",
+    "benchmark": "node tools/live-quality-benchmark.mjs"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "6.2.4",
+    "playwright": "1.57.0"
+  }
+}

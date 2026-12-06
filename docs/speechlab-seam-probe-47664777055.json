@@ -1,0 +1,174 @@
+{
+  "candidate": "7528198263e5df422513a7d3067d5c9a4a6f2183",
+  "config": {
+    "modelId": "onnx-community/whisper-base",
+    "preferredDevice": "wasm",
+    "language": "russian",
+    "quality": "accurate",
+    "chunkSeconds": 27,
+    "overlapSeconds": 4,
+    "useVad": true,
+    "vadThreshold": 0.0035,
+    "detailedTimestamps": true,
+    "cleanup": "standard"
+  },
+  "pcmSha256": "93e3677f0f04d54a60e6a5bd89853683d12465cd10d47df8985560e60b21c2d6",
+  "durationSeconds": 311.93,
+  "windows": 14,
+  "inferenceSeconds": 117.43899999999996,
+  "probeSeconds": 11.675199999999982,
+  "conflicts": [
+    {
+      "startSeconds": 184,
+      "sharedEnd": 188,
+      "candidateWords": 5,
+      "mismatch": {
+        "different": 1,
+        "symbolic": 1,
+        "capitalized": 0,
+        "other": 0
+      },
+      "referenceClips": {
+        "scope": "Full intersecting public reference clips only, no word-level localization or selection",
+        "clipCount": 2,
+        "referenceWords": 42,
+        "left": {
+          "exactOccurrences": 0,
+          "minTokenEditDistance": 1
+        },
+        "right": {
+          "exactOccurrences": 0,
+          "minTokenEditDistance": 1
+        },
+        "differences": [
+          {
+            "index": 1,
+            "leftShape": {
+              "present": true,
+              "digits": 0,
+              "sign": true,
+              "currency": false,
+              "percent": false,
+              "betweenDigits": false
+            },
+            "rightShape": {
+              "present": true,
+              "digits": 0,
+              "sign": false,
+              "currency": false,
+              "percent": false,
+              "betweenDigits": false
+            },
+            "leftSymbols": [
+              {
+                "codePoint": "U+002D",
+                "standalone": true,
+                "betweenLetters": false,
+                "beforeLetter": false,
+                "afterLetter": false,
+                "adjacentDigit": false
+              }
+            ],
+            "rightSymbols": [
+              {
+                "codePoint": "U+2013",
+                "standalone": true,
+                "betweenLetters": false,
+                "beforeLetter": false,
+                "afterLetter": false,
+                "adjacentDigit": false
+              }
+            ],
+            "sameLetters": true,
+            "sameNonemptyDigitSequence": false,
+            "leftTokenOccurrences": 0,
+            "rightTokenOccurrences": 0
+          }
+        ]
+      },
+      "crops": [
+        {
+          "contextSeconds": 3,
+          "cropStart": 181,
+          "cropEnd": 191,
+          "seconds": 5.416,
+          "left": {
+            "context": 0,
+            "within": 0,
+            "valid": true
+          },
+          "right": {
+            "context": 0,
+            "within": 0,
+            "valid": true
+          },
+          "contextual": "neither",
+          "located": "neither",
+          "criticalTokens": [
+            {
+              "index": 1,
+              "left": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              },
+              "right": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              }
+            }
+          ]
+        },
+        {
+          "contextSeconds": 5,
+          "cropStart": 179,
+          "cropEnd": 193,
+          "seconds": 6.259199999999982,
+          "left": {
+            "context": 0,
+            "within": 0,
+            "valid": true
+          },
+          "right": {
+            "context": 0,
+            "within": 0,
+            "valid": true
+          },
+          "contextual": "neither",
+          "located": "neither",
+          "criticalTokens": [
+            {
+              "index": 1,
+              "left": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              },
+              "right": {
+                "context": 0,
+                "within": 0,
+                "valid": true
+              }
+            }
+          ]
+        }
+      ],
+      "earlierVariantSupported": false
+    }
+  ],
+  "conflictCount": 1,
+  "supportedEarlier": 0,
+  "scope": "Diagnostic only. Same public read-speech holdout. Model agreement is not ground truth. No automatic trimming or product changes.",
+  "externalNetwork": {
+    "requests": 21,
+    "uploads": 0
+  },
+  "evidence": {
+    "runId": 47664777055,
+    "jobId": 146130139716,
+    "artifactId": 15994317366,
+    "artifactZipSha256": "15731452d2f34ee0a7b98dddb6d76bb01d80597b83bd9d9433f3d3c27c238bc0",
+    "source": "Decoded Actions log; artifact digest reported by Actions. U+002D is after tokenize normalization of U+2212/U+2010/U+2011, not proof of raw ASCII."
+  }
+}

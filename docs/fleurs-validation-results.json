@@ -1,0 +1,153 @@
+{
+  "scope": "Four public Russian read-speech clips; not a natural meeting or broad accuracy guarantee",
+  "before": {
+    "status": "MEASURED",
+    "config": {
+      "modelId": "onnx-community/whisper-base",
+      "preferredDevice": "wasm",
+      "language": "russian",
+      "quality": "accurate",
+      "chunkSeconds": 27,
+      "overlapSeconds": 4,
+      "useVad": true,
+      "vadThreshold": 0.0035,
+      "detailedTimestamps": true,
+      "cleanup": "standard"
+    },
+    "environment": {
+      "platform": "win32",
+      "arch": "x64",
+      "node": "v24.21.0",
+      "browser": "158.0.8127.108",
+      "browserName": "chrome",
+      "fixture": "test-results/fleurs-ru/manifest.json",
+      "fixtureSha256": "df54ff5ee0e6d780a94d4fab77f7180cf707816f2bc3080e151f12ea73b9839a",
+      "sampleName": "normal",
+      "measuredAt": "2026-12-05T15:03:43.601Z"
+    },
+    "corpus": {
+      "name": "google/fleurs ru_ru test",
+      "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+      "license": "CC-BY-4.0",
+      "samples": [
+        {
+          "file": "test-results/fleurs-ru/10000611681338527501.wav",
+          "sha256": "08d7f2cd51bb0de6d00655368d9926888930a8a2482ee48153c1b099dcc2a7e4",
+          "referenceSha256": "8ea2cc5114e213681522b3ba14d2c850381228f6abbcd749648d99f83247b6ad"
+        },
+        {
+          "file": "test-results/fleurs-ru/10002861505982796062.wav",
+          "sha256": "81673ad2f0eb6a463e13fd9d5a442d1469e745f9a67565a3b9d20fbff395599a",
+          "referenceSha256": "ac43e389ba638e44f17407ec990fdddc1ae84d1ea6898c4525b7bb37480d1a2c"
+        },
+        {
+          "file": "test-results/fleurs-ru/10008070632189747443.wav",
+          "sha256": "78e9c886fbfc247dc7743f9dc7473006b7a50b9401f1db9af16926cf9dae0d04",
+          "referenceSha256": "beb70f2f31a2666eee1419fcadc1a714f9231bcd9b304375ad8a607b56d2ec43"
+        },
+        {
+          "file": "test-results/fleurs-ru/10011799110630615565.wav",
+          "sha256": "d327393251ecdea82bf7b09be85715b068b4ab1fabd2709be698ede923646a72",
+          "referenceSha256": "5fe0a57ea4e0d743308bcf875dc3a607db3505847594fa1ed7968f3115bdbf1c"
+        }
+      ]
+    },
+    "duration": 45.75,
+    "qualityRegression": true,
+    "limitations": "Four public read-speech clips joined with 250 ms silence; not a natural meeting. one warm-cache run each, including model initialization. Live windows submitted immediately, not paced like a meeting. Not conference load or a statistically robust speed claim. CER includes normalized spaces; punctuation/case ignored.",
+    "baseline": {
+      "wer": 0.14516129032258066,
+      "cer": 0.052980132450331126,
+      "seconds": 90.61759999999404,
+      "rtf": 1.9807125683058806
+    },
+    "live": {
+      "wer": 0.27419354838709675,
+      "cer": 0.16997792494481237,
+      "seconds": 40.025300000011924,
+      "rtf": 0.8748699453554519
+    }
+  },
+  "after": {
+    "status": "MEASURED",
+    "config": {
+      "modelId": "onnx-community/whisper-base",
+      "preferredDevice": "wasm",
+      "language": "russian",
+      "quality": "accurate",
+      "chunkSeconds": 27,
+      "overlapSeconds": 4,
+      "useVad": true,
+      "vadThreshold": 0.0035,
+      "detailedTimestamps": true,
+      "cleanup": "standard"
+    },
+    "environment": {
+      "platform": "win32",
+      "arch": "x64",
+      "node": "v24.21.0",
+      "browser": "158.0.8127.108",
+      "browserName": "chrome",
+      "fixture": "test-results/fleurs-ru/manifest.json",
+      "fixtureSha256": "3606c624b82699d2cc4c550f7b1f124169c44c18b769d233a4eb868991d20cf8",
+      "sampleName": "normal",
+      "measuredAt": "2026-12-05T15:07:08.759Z"
+    },
+    "corpus": {
+      "name": "google/fleurs ru_ru test",
+      "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+      "license": "CC-BY-4.0",
+      "samples": [
+        {
+          "file": "test-results/fleurs-ru/10000611681338527501.wav",
+          "sha256": "08d7f2cd51bb0de6d00655368d9926888930a8a2482ee48153c1b099dcc2a7e4",
+          "referenceSha256": "8ea2cc5114e213681522b3ba14d2c850381228f6abbcd749648d99f83247b6ad"
+        },
+        {
+          "file": "test-results/fleurs-ru/10002861505982796062.wav",
+          "sha256": "81673ad2f0eb6a463e13fd9d5a442d1469e745f9a67565a3b9d20fbff395599a",
+          "referenceSha256": "ac43e389ba638e44f17407ec990fdddc1ae84d1ea6898c4525b7bb37480d1a2c"
+        },
+        {
+          "file": "test-results/fleurs-ru/10008070632189747443.wav",
+          "sha256": "78e9c886fbfc247dc7743f9dc7473006b7a50b9401f1db9af16926cf9dae0d04",
+          "referenceSha256": "beb70f2f31a2666eee1419fcadc1a714f9231bcd9b304375ad8a607b56d2ec43"
+        },
+        {
+          "file": "test-results/fleurs-ru/10011799110630615565.wav",
+          "sha256": "d327393251ecdea82bf7b09be85715b068b4ab1fabd2709be698ede923646a72",
+          "referenceSha256": "5fe0a57ea4e0d743308bcf875dc3a607db3505847594fa1ed7968f3115bdbf1c"
+        }
+      ]
+    },
+    "duration": 45.75,
+    "qualityRegression": false,
+    "limitations": "Four public read-speech clips joined with 250 ms silence; not a natural meeting. one warm-cache run each, including model initialization. Live windows submitted immediately, not paced like a meeting. Not conference load or a statistically robust speed claim. CER includes normalized spaces; punctuation/case ignored.",
+    "baseline": {
+      "wer": 0.14516129032258066,
+      "cer": 0.052980132450331126,
+      "seconds": 24.39889999997616,
+      "rtf": 0.5333092896169652
+    },
+    "live": {
+      "wer": 0.14516129032258066,
+      "cer": 0.052980132450331126,
+      "seconds": 22.78190000000596,
+      "rtf": 0.49796502732253467
+    }
+  },
+  "inputIdentity": "Audio and reference SHA-256 identical; manifest serialization changed between runs, so manifest-file hashes differ.",
+  "fix": "Bounded eight-word overlap with one substituted clipped word also applies to segment timestamps; raw output retained and boundary flagged.",
+  "validation": {
+    "unitTests": 14,
+    "browserChecks": 15,
+    "savedOutputReplayUnchanged": 12
+  },
+  "crossPlatformBeforeFix": {
+    "commit": "b4b9058c86568d77ca14c2e47b0cc8d5910b250b",
+    "windowsAndMacOS": "https://github.com/Ivankorytnik/Sound/actions/runs/47533460689",
+    "linux": "https://github.com/Ivankorytnik/Sound/actions/runs/47533460640",
+    "status": "SUCCESS",
+    "recognition": "Mocked or absent in portable checks"
+  }
+}

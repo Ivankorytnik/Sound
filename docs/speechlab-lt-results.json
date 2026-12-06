@@ -1,0 +1,1317 @@
+{
+  "sourceCommit": "3319f8182c92269ca8e90dd286edf36f4f8f5cba",
+  "integratedFrom": "433b06c846ce7f654bbce2dbb137ea49a35c9213",
+  "productCommit": "f9269cfa4f52c772bc0edacc8061361853fb00af",
+  "regressionCommit": "d6da523a1fcaa0280d337b7a64699433d57081ee",
+  "draftPR": "https://github.com/Ivankorytnik/Sound/pull/21",
+  "evidenceDate": "2026-12-06",
+  "local": {
+    "unit": {
+      "passed": 15
+    },
+    "browser": {
+      "asr": "mocked",
+      "checks": [
+        "parallel default",
+        "text arrives before stop with real capture",
+        "summary blocked for preliminary text",
+        "second browser tab cannot open the writer of an active session",
+        "ASR pause does not stop capture/checkpoints",
+        "pause/resume + stop preserves original audio",
+        "queue drains; summary available only after completion",
+        "local summary and tasks use the final edited transcript",
+        "PCM and original archive checkpoints committed",
+        "reload restores persisted transcript and audio",
+        "manual edits survive reload with subsequent machine text",
+        "continued capture after reload retains session, old results and separate original audio parts",
+        "manual speaker assignment and edited text survive streaming, reload and continuation",
+        "390px layout has no horizontal overflow",
+        "rollback query selects original mode",
+        "existing file upload regression",
+        "injected quota exhaustion raises a visible storage warning and ends capture",
+        "no page errors or external requests in mocked integration"
+      ],
+      "pageErrors": [],
+      "externalRequests": []
+    },
+    "resilience": {
+      "checks": [
+        "four failed attempts; explicit Large/WASM retained without Base substitution; capture continues",
+        "resume drains exactly three windows; one warm model reused",
+        "concurrent writer blocked by Web Lock",
+        "worker crash/reopen preserves original bytes and committed results",
+        "crash with unfinished tail reprocesses only missing window",
+        "corrupted PCM rejected by SHA-256 during recovery",
+        "optional full second pass retains draft, commits final tail, runs only once",
+        "storage sequence failure does not advance saved checkpoint",
+        "slow inference grows the stored queue while one fixed Whisper candidate drains it"
+      ],
+      "asr": "mocked"
+    },
+    "archiveIntegrity": {
+      "checks": [
+        "All committed original blocks verified by SHA-256",
+        "Uncommitted OPFS tail excluded and replaced at last checkpoint",
+        "Same-length original corruption rejected",
+        "Truncated original cannot be extended with fabricated zero bytes",
+        "Missing confirmed original rejected without creating an empty replacement",
+        "Legacy bytes explicitly distinguished from hashed new bytes",
+        "Archive part totals must match the session checkpoint",
+        "Recovery preserves PCM/text access but explicitly marks failed original integrity",
+        "Earlier OPFS PCM checkpoint restores and continues into IndexedDB without including the unconfirmed tail",
+        "UI explicitly reports incomplete original export and offers separate PCM salvage"
+      ],
+      "status": "PASS",
+      "limitations": "Real OPFS/IndexedDB, synthetic bytes and deliberate file corruption; not physical disk failure or OS power loss."
+    },
+    "browserCrash": {
+      "status": "PASS",
+      "checks": [
+        "Abrupt isolated browser crash and persistent-profile restart",
+        "Committed PCM, original bytes, results and manual edits preserved",
+        "Crash between OPFS flush and metadata commit excludes unconfirmed tail; next append replaces it",
+        "Only unfinished tail processed after restart"
+      ],
+      "capturedSamples": 176000,
+      "completedWindows": 2,
+      "limitations": "Synthetic 11-second PCM, mocked ASR, explicit barrier between OPFS flush and IndexedDB metadata commit. Not OS power loss, real recording or disk-full validation."
+    },
+    "offline": {
+      "status": "PASS",
+      "checks": [
+        "Application opens after complete browser restart with browser network disabled",
+        "Previously committed PCM and result preserved",
+        "Fresh Worker loads cached Tiny/WASM offline and recognizes only remaining tail",
+        "Application code cache excludes audio, transcript files and model weights",
+        "Offline shell can be disabled independently; legacy mode and saved results retained"
+      ],
+      "windows": 2,
+      "audioSeconds": 35.94,
+      "limitations": "Synthetic English, Tiny/WASM, same browser profile and origin after successful online preparation. Not cleared cache, private mode, another machine/model or OS power loss."
+    },
+    "xlsx": {
+      "format": "XLSX real SheetJS ZIP roundtrip",
+      "sheets": [
+        "Текст",
+        "Сегменты"
+      ],
+      "segmentRows": 1,
+      "speakerLabelPreserved": true,
+      "bytes": 18228,
+      "status": "PASS",
+      "asr": "mocked"
+    },
+    "storageLoad": {
+      "audioSeconds": 10800,
+      "wallSeconds": 41.52860000002384,
+      "pcmBytes": 691200000,
+      "coveredSamples": 172800000,
+      "windows": 432,
+      "heap": [
+        {
+          "seconds": 0,
+          "bytes": 3359223
+        },
+        {
+          "seconds": 900,
+          "bytes": 10715428
+        },
+        {
+          "seconds": 1800,
+          "bytes": 8085044
+        },
+        {
+          "seconds": 2700,
+          "bytes": 4037432
+        },
+        {
+          "seconds": 3600,
+          "bytes": 9154212
+        },
+        {
+          "seconds": 4500,
+          "bytes": 5273748
+        },
+        {
+          "seconds": 5400,
+          "bytes": 4004900
+        },
+        {
+          "seconds": 6300,
+          "bytes": 9819164
+        },
+        {
+          "seconds": 7200,
+          "bytes": 9819228
+        },
+        {
+          "seconds": 8100,
+          "bytes": 11075392
+        },
+        {
+          "seconds": 9000,
+          "bytes": 9820524
+        },
+        {
+          "seconds": 9900,
+          "bytes": 6446396
+        }
+      ],
+      "storageBytes": 4136015,
+      "limitations": "Accelerated synthetic storage/queue test; no Whisper, actual 3-hour wall time, original codec, or video conference load."
+    },
+    "archiveLoad": {
+      "status": "PASS",
+      "blocks": 5400,
+      "bytesPerBlock": 32768,
+      "equivalentAudioSeconds": 10800,
+      "confirmedBytes": 176947200,
+      "physicalFileBytes": 176947200,
+      "integrity": {
+        "status": "verified",
+        "verifiedBytes": 176947200,
+        "legacyBytes": 0
+      },
+      "writeSeconds": 39.7985,
+      "verifySeconds": 14.73280000001192,
+      "profile": "regular disk-backed Chromium",
+      "limitations": "Accelerated 5400 random blocks representing 2-second archive intervals. Real OPFS file and checksums; not encoded audio, three hours wall time, video conference load or actual disk-full test."
+    },
+    "actualTabCapture": {
+      "coldPass": {
+        "status": "PASS",
+        "browser": "158.0.8127.108",
+        "firstTextSeconds": 148.562,
+        "capturedSamples": 2347264,
+        "coveredEnd": 2347264,
+        "originalBytes": 2353256,
+        "events": [
+          {
+            "type": "capture-paused",
+            "at": 1796539944161,
+            "sample": 2336000
+          },
+          {
+            "type": "capture-unpaused",
+            "at": 1796539944208,
+            "sample": 2347136
+          },
+          {
+            "type": "capture-track-ended",
+            "at": 1796539944233,
+            "sample": 2347136
+          },
+          {
+            "type": "system-audio-ended",
+            "at": 1796539944240,
+            "sample": 2347136
+          },
+          {
+            "type": "display-ended",
+            "at": 1796539944242,
+            "sample": 2347264
+          }
+        ],
+        "scope": "Native getDisplayMedia tab audio, local synthetic speech, real Whisper Tiny/WASM, browser-native source loss"
+      },
+      "coldRepeat": {
+        "status": "TIMEOUT",
+        "thresholdSeconds": 150
+      },
+      "warmNarrowMatchTimeout": {
+        "status": "TIMEOUT",
+        "thresholdSeconds": 180,
+        "captureSeconds": 178,
+        "processedSeconds": 142,
+        "scope": "The earlier keyword selector did not confirm the expected speech within its limit."
+      },
+      "finalNativeRun": {
+        "status": "PASS",
+        "browser": "158.0.8127.108",
+        "modelPreparationSeconds": 59.587100000023845,
+        "firstTextSeconds": 83.085,
+        "capturedSamples": 1328128,
+        "coveredEnd": 1328128,
+        "originalBytes": 1328360,
+        "events": [
+          {
+            "type": "capture-paused",
+            "at": 1796541023625,
+            "sample": 1312000
+          },
+          {
+            "type": "capture-unpaused",
+            "at": 1796541025613,
+            "sample": 1327744
+          },
+          {
+            "type": "capture-track-ended",
+            "at": 1796541025655,
+            "sample": 1327744
+          },
+          {
+            "type": "system-audio-ended",
+            "at": 1796541025656,
+            "sample": 1327744
+          },
+          {
+            "type": "display-ended",
+            "at": 1796541025659,
+            "sample": 1328128
+          }
+        ],
+        "recognizedUniqueWords": 19,
+        "expectedWordsMatched": 9,
+        "scope": "Native getDisplayMedia tab audio, local synthetic speech, real Whisper Tiny/WASM, browser-native source loss"
+      }
+    },
+    "capturedPcmComparisons": [
+      {
+        "duration": 44.925,
+        "firstTextSeconds": 57.931,
+        "stoppedSeconds": 58.799,
+        "completedSeconds": 79.6,
+        "wer": 0,
+        "recognizedWords": 100,
+        "baseline": {
+          "wer": 0,
+          "recognizedWords": 100
+        },
+        "referenceWords": 100,
+        "capturedSeconds": 53.312,
+        "windows": [
+          {
+            "start": 0,
+            "end": 27,
+            "rawWords": 60,
+            "trimmedWords": 0,
+            "retried": 1
+          },
+          {
+            "start": 23,
+            "end": 50,
+            "rawWords": 47,
+            "trimmedWords": 7,
+            "retried": 1
+          },
+          {
+            "start": 46,
+            "end": 53.312,
+            "rawWords": 0,
+            "trimmedWords": 0,
+            "retried": 0
+          }
+        ],
+        "errors": [],
+        "externalNetwork": {
+          "requests": 38,
+          "hosts": [
+            "cdn.jsdelivr.net",
+            "huggingface.co",
+            "us.aws.cdn.hf.co"
+          ],
+          "uploads": 0
+        },
+        "model": "whisper-tiny",
+        "backend": "wasm",
+        "profile": "accurate",
+        "limitations": "One synthetic English speaker. Both modes use the same committed capture PCM. Baseline uses the sequential worker."
+      },
+      {
+        "duration": 44.925,
+        "firstTextSeconds": 52.535,
+        "stoppedSeconds": 53.368,
+        "completedSeconds": 69.709,
+        "wer": 0,
+        "recognizedWords": 100,
+        "baseline": {
+          "wer": 0,
+          "recognizedWords": 100
+        },
+        "referenceWords": 100,
+        "capturedSeconds": 51.92,
+        "windows": [
+          {
+            "start": 0,
+            "end": 27,
+            "rawWords": 60,
+            "trimmedWords": 0,
+            "retried": 1
+          },
+          {
+            "start": 23,
+            "end": 50,
+            "rawWords": 47,
+            "trimmedWords": 7,
+            "retried": 1
+          },
+          {
+            "start": 46,
+            "end": 51.92,
+            "rawWords": 0,
+            "trimmedWords": 0,
+            "retried": 0
+          }
+        ],
+        "errors": [],
+        "externalNetwork": {
+          "requests": 38,
+          "hosts": [
+            "cdn.jsdelivr.net",
+            "huggingface.co",
+            "us.aws.cdn.hf.co"
+          ],
+          "uploads": 0
+        },
+        "model": "whisper-tiny",
+        "backend": "wasm",
+        "profile": "accurate",
+        "limitations": "One synthetic English speaker. Both modes use the same committed capture PCM. Baseline uses the sequential worker."
+      }
+    ],
+    "earlierUnpairedCapture": {
+      "sourceCommit": "125ed8399c8128176cc20b3ee63f1bbf4bf762ad",
+      "firstTextSeconds": 38.709,
+      "stoppedSeconds": 48.636,
+      "completedSeconds": 57.646,
+      "wer": 0.4,
+      "recognizedWords": 63,
+      "referenceWords": 100,
+      "baseline": "unmeasured"
+    },
+    "syntheticEnglish": {
+      "status": "MEASURED",
+      "config": {
+        "modelId": "onnx-community/whisper-tiny",
+        "preferredDevice": "wasm",
+        "language": "english",
+        "quality": "accurate",
+        "chunkSeconds": 27,
+        "overlapSeconds": 4,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "environment": {
+        "platform": "win32",
+        "arch": "x64",
+        "node": "v24.21.0",
+        "browser": "158.0.8127.108",
+        "browserName": "chrome",
+        "fixture": "fixtures/speech-only/speech-normal.ogg",
+        "fixtureSha256": "731d63e0cc2ec9aad01e6e7b777a252260e1cfd5a742b7a16be611dfba2c96a5",
+        "sampleName": "normal",
+        "measuredAt": "2026-12-06T06:37:22.334Z"
+      },
+      "duration": 35.94,
+      "qualityRegression": false,
+      "baseline": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 42.51559999996424
+      },
+      "live": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 31.1955,
+        "windows": 2
+      }
+    },
+    "fleursRussian": {
+      "status": "MEASURED",
+      "config": {
+        "modelId": "onnx-community/whisper-base",
+        "preferredDevice": "wasm",
+        "language": "russian",
+        "quality": "accurate",
+        "chunkSeconds": 27,
+        "overlapSeconds": 4,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "environment": {
+        "platform": "win32",
+        "arch": "x64",
+        "node": "v24.21.0",
+        "browser": "158.0.8127.108",
+        "browserName": "chrome",
+        "fixture": "test-results/fleurs-ru/manifest.json",
+        "fixtureSha256": "3606c624b82699d2cc4c550f7b1f124169c44c18b769d233a4eb868991d20cf8",
+        "sampleName": "normal",
+        "measuredAt": "2026-12-06T06:39:50.985Z"
+      },
+      "duration": 45.75,
+      "qualityRegression": false,
+      "baseline": {
+        "wer": 0.14516129032258066,
+        "cer": 0.052980132450331126,
+        "seconds": 29.665
+      },
+      "live": {
+        "wer": 0.14516129032258066,
+        "cer": 0.052980132450331126,
+        "seconds": 27.09819999998808,
+        "windows": 2
+      },
+      "replayOnProductCommit": {
+        "sameText": true,
+        "windows": 2
+      }
+    },
+    "syntheticBusinessRussian": {
+      "beforeBoundaryFix": {
+        "status": "MEASURED",
+        "config": {
+          "modelId": "onnx-community/whisper-base",
+          "preferredDevice": "wasm",
+          "language": "russian",
+          "quality": "accurate",
+          "chunkSeconds": 27,
+          "overlapSeconds": 4,
+          "useVad": true,
+          "vadThreshold": 0.0035,
+          "detailedTimestamps": true,
+          "cleanup": "standard"
+        },
+        "environment": {
+          "platform": "win32",
+          "arch": "x64",
+          "node": "v24.21.0",
+          "browser": "158.0.8127.108",
+          "browserName": "chrome",
+          "fixture": "test-results/synthetic-russian-business.wav",
+          "fixtureSha256": "eafa07bd2f9d876bf0392d87bdb09534ecb62edefd54a7ebda47965668ba7f19",
+          "sampleName": "normal",
+          "measuredAt": "2026-12-06T06:45:27.540Z"
+        },
+        "duration": 69.41825,
+        "qualityRegression": false,
+        "baseline": {
+          "wer": 0.6375,
+          "cer": 0.5749613601236476,
+          "seconds": 30.70030000001192
+        },
+        "live": {
+          "wer": 0.325,
+          "cer": 0.19319938176197837,
+          "seconds": 44.980699999988076,
+          "windows": 3
+        },
+        "entities": [
+          {
+            "kind": "name",
+            "expected": 4,
+            "baseline": 2,
+            "live": 4
+          },
+          {
+            "kind": "quantity",
+            "expected": 4,
+            "baseline": 2,
+            "live": 4
+          },
+          {
+            "kind": "date",
+            "expected": 4,
+            "baseline": 2,
+            "live": 4
+          },
+          {
+            "kind": "amount",
+            "expected": 4,
+            "baseline": 1,
+            "live": 2
+          }
+        ]
+      },
+      "afterBoundaryFix": {
+        "status": "MEASURED",
+        "config": {
+          "modelId": "onnx-community/whisper-base",
+          "preferredDevice": "wasm",
+          "language": "russian",
+          "quality": "accurate",
+          "chunkSeconds": 27,
+          "overlapSeconds": 4,
+          "useVad": true,
+          "vadThreshold": 0.0035,
+          "detailedTimestamps": true,
+          "cleanup": "standard"
+        },
+        "environment": {
+          "platform": "win32",
+          "arch": "x64",
+          "node": "v24.21.0",
+          "browser": "158.0.8127.108",
+          "browserName": "chrome",
+          "fixture": "test-results/synthetic-russian-business.wav",
+          "fixtureSha256": "eafa07bd2f9d876bf0392d87bdb09534ecb62edefd54a7ebda47965668ba7f19",
+          "sampleName": "normal",
+          "measuredAt": "2026-12-06T06:57:20.579Z"
+        },
+        "duration": 69.41825,
+        "qualityRegression": false,
+        "baseline": {
+          "wer": 0.6375,
+          "cer": 0.5749613601236476,
+          "seconds": 64.85670000004768
+        },
+        "live": {
+          "wer": 0.3375,
+          "cer": 0.2009273570324575,
+          "seconds": 73.08489999997616,
+          "windows": 3
+        },
+        "entities": [
+          {
+            "kind": "name",
+            "expected": 4,
+            "baseline": 2,
+            "live": 4
+          },
+          {
+            "kind": "quantity",
+            "expected": 4,
+            "baseline": 2,
+            "live": 4
+          },
+          {
+            "kind": "date",
+            "expected": 4,
+            "baseline": 2,
+            "live": 4
+          },
+          {
+            "kind": "amount",
+            "expected": 4,
+            "baseline": 1,
+            "live": 2
+          }
+        ]
+      },
+      "finalWindowTrimmedWords": 2,
+      "finalWindowFlaggedForReview": true
+    }
+  },
+  "github": {
+    "supersededRuns": [
+      {
+        "sourceCommit": "433b06c846ce7f654bbce2dbb137ea49a35c9213",
+        "label": "macOS OPFS load failed",
+        "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47541002639"
+      },
+      {
+        "sourceCommit": "433b06c846ce7f654bbce2dbb137ea49a35c9213",
+        "label": "ENOSPC scenario failed to recover the original",
+        "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47540997961"
+      },
+      {
+        "sourceCommit": "f9269cfa4f52c772bc0edacc8061361853fb00af",
+        "label": "Linux resilience harness included an asynchronous model load from the previous test",
+        "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47620472628"
+      }
+    ],
+    "diagnostics": {
+      "diskFull": {
+        "status": "PASS",
+        "scope": "Real ENOSPC on isolated Linux ext4 volume; persistent origin and synthetic bytes, no ASR or hardware/power-loss claim",
+        "fillerBytes": 2021654528,
+        "freeBytesAtFailure": 49152,
+        "failureObserved": "page.evaluate: Error: Error: OPFS did not persist the complete archive block",
+        "checks": [
+          "Actual filesystem full",
+          "Append rejects instead of committing unavailable bytes",
+          "Browser restart preserves confirmed original SHA-256, PCM and edit",
+          "Appending succeeds after releasing space"
+        ]
+      }
+    },
+    "qualityEnglish": [
+      {
+        "id": 145990171892,
+        "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47620468373/job/145990171892",
+        "status": "MEASURED",
+        "config": {
+          "modelId": "onnx-community/whisper-base",
+          "preferredDevice": "wasm",
+          "language": "english",
+          "quality": "accurate",
+          "chunkSeconds": 27,
+          "overlapSeconds": 4,
+          "useVad": true,
+          "vadThreshold": 0.0035,
+          "detailedTimestamps": true,
+          "cleanup": "standard"
+        },
+        "environment": {
+          "platform": "linux",
+          "arch": "x64",
+          "node": "v22.23.5",
+          "browser": "143.0.7499.4",
+          "browserName": "chromium",
+          "fixture": "fixtures/speech-only/speech-normal.ogg",
+          "fixtureSha256": "731d63e0cc2ec9aad01e6e7b777a252260e1cfd5a742b7a16be611dfba2c96a5",
+          "sampleName": "normal",
+          "measuredAt": "2026-12-06T06:59:11.260Z"
+        },
+        "duration": 35.94,
+        "qualityRegression": false,
+        "baseline": {
+          "wer": 0.25,
+          "cer": 0.2505643340857788,
+          "seconds": 18.969199999999997
+        },
+        "live": {
+          "wer": 0.0125,
+          "cer": 0.011286681715575621,
+          "seconds": 18.911000000000016,
+          "windows": 2
+        }
+      },
+      {
+        "id": 145990171976,
+        "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47620468373/job/145990171976",
+        "status": "MEASURED",
+        "config": {
+          "modelId": "onnx-community/whisper-tiny",
+          "preferredDevice": "wasm",
+          "language": "english",
+          "quality": "accurate",
+          "chunkSeconds": 27,
+          "overlapSeconds": 4,
+          "useVad": true,
+          "vadThreshold": 0.0035,
+          "detailedTimestamps": true,
+          "cleanup": "standard"
+        },
+        "environment": {
+          "platform": "darwin",
+          "arch": "arm64",
+          "node": "v22.23.5",
+          "browser": "143.0.7499.4",
+          "browserName": "chromium",
+          "fixture": "fixtures/speech-only/speech-normal.ogg",
+          "fixtureSha256": "731d63e0cc2ec9aad01e6e7b777a252260e1cfd5a742b7a16be611dfba2c96a5",
+          "sampleName": "normal",
+          "measuredAt": "2026-12-06T06:58:45.141Z"
+        },
+        "duration": 35.94,
+        "qualityRegression": false,
+        "baseline": {
+          "wer": 0,
+          "cer": 0,
+          "seconds": 12.202300000000047
+        },
+        "live": {
+          "wer": 0,
+          "cer": 0,
+          "seconds": 12.346199999999953,
+          "windows": 2
+        }
+      },
+      {
+        "id": 145990171997,
+        "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47620468373/job/145990171997",
+        "status": "MEASURED",
+        "config": {
+          "modelId": "onnx-community/whisper-small",
+          "preferredDevice": "wasm",
+          "language": "english",
+          "quality": "accurate",
+          "chunkSeconds": 27,
+          "overlapSeconds": 4,
+          "useVad": true,
+          "vadThreshold": 0.0035,
+          "detailedTimestamps": true,
+          "cleanup": "standard"
+        },
+        "environment": {
+          "platform": "linux",
+          "arch": "x64",
+          "node": "v22.23.5",
+          "browser": "143.0.7499.4",
+          "browserName": "chromium",
+          "fixture": "fixtures/speech-only/speech-normal.ogg",
+          "fixtureSha256": "731d63e0cc2ec9aad01e6e7b777a252260e1cfd5a742b7a16be611dfba2c96a5",
+          "sampleName": "normal",
+          "measuredAt": "2026-12-06T07:00:24.087Z"
+        },
+        "duration": 35.94,
+        "qualityRegression": false,
+        "baseline": {
+          "wer": 0,
+          "cer": 0,
+          "seconds": 45.21260000000001
+        },
+        "live": {
+          "wer": 0,
+          "cer": 0,
+          "seconds": 44.532799999999995,
+          "windows": 2
+        }
+      },
+      {
+        "id": 145990172008,
+        "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47620468373/job/145990172008",
+        "status": "MEASURED",
+        "config": {
+          "modelId": "onnx-community/whisper-tiny",
+          "preferredDevice": "wasm",
+          "language": "english",
+          "quality": "accurate",
+          "chunkSeconds": 27,
+          "overlapSeconds": 4,
+          "useVad": true,
+          "vadThreshold": 0.0035,
+          "detailedTimestamps": true,
+          "cleanup": "standard"
+        },
+        "environment": {
+          "platform": "linux",
+          "arch": "x64",
+          "node": "v22.23.5",
+          "browser": "143.0.7499.4",
+          "browserName": "chromium",
+          "fixture": "fixtures/speech-only/speech-normal.ogg",
+          "fixtureSha256": "731d63e0cc2ec9aad01e6e7b777a252260e1cfd5a742b7a16be611dfba2c96a5",
+          "sampleName": "normal",
+          "measuredAt": "2026-12-06T06:59:24.614Z"
+        },
+        "duration": 35.94,
+        "qualityRegression": false,
+        "baseline": {
+          "wer": 0,
+          "cer": 0,
+          "seconds": 11.1965
+        },
+        "live": {
+          "wer": 0,
+          "cer": 0,
+          "seconds": 11.292199999999998,
+          "windows": 2
+        }
+      },
+      {
+        "id": 145990172049,
+        "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47620468373/job/145990172049",
+        "status": "MEASURED",
+        "config": {
+          "modelId": "onnx-community/whisper-tiny",
+          "preferredDevice": "wasm",
+          "language": "english",
+          "quality": "accurate",
+          "chunkSeconds": 27,
+          "overlapSeconds": 4,
+          "useVad": true,
+          "vadThreshold": 0.0035,
+          "detailedTimestamps": true,
+          "cleanup": "standard"
+        },
+        "environment": {
+          "platform": "win32",
+          "arch": "x64",
+          "node": "v22.23.5",
+          "browser": "143.0.7499.4",
+          "browserName": "chromium",
+          "fixture": "fixtures/speech-only/speech-normal.ogg",
+          "fixtureSha256": "731d63e0cc2ec9aad01e6e7b777a252260e1cfd5a742b7a16be611dfba2c96a5",
+          "sampleName": "normal",
+          "measuredAt": "2026-12-06T07:00:03.450Z"
+        },
+        "duration": 35.94,
+        "qualityRegression": false,
+        "baseline": {
+          "wer": 0,
+          "cer": 0,
+          "seconds": 12.265
+        },
+        "live": {
+          "wer": 0,
+          "cer": 0,
+          "seconds": 12.121200000000012,
+          "windows": 2
+        }
+      },
+      {
+        "id": 145990172021,
+        "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47620468373/job/145990172021",
+        "status": "MEASURED",
+        "config": {
+          "modelId": "onnx-community/whisper-large-v3-turbo",
+          "preferredDevice": "wasm",
+          "language": "english",
+          "quality": "accurate",
+          "chunkSeconds": 27,
+          "overlapSeconds": 4,
+          "useVad": true,
+          "vadThreshold": 0.0035,
+          "detailedTimestamps": true,
+          "cleanup": "standard"
+        },
+        "environment": {
+          "platform": "linux",
+          "arch": "x64",
+          "node": "v22.23.5",
+          "browser": "143.0.7499.4",
+          "browserName": "chromium",
+          "fixture": "fixtures/speech-only/speech-normal.ogg",
+          "fixtureSha256": "731d63e0cc2ec9aad01e6e7b777a252260e1cfd5a742b7a16be611dfba2c96a5",
+          "sampleName": "normal",
+          "measuredAt": "2026-12-06T07:08:36.922Z"
+        },
+        "duration": 35.94,
+        "qualityRegression": false,
+        "baseline": {
+          "wer": 0,
+          "cer": 0,
+          "seconds": 207.44189999999998
+        },
+        "live": {
+          "wer": 0,
+          "cer": 0,
+          "seconds": 208.60789999999992,
+          "windows": 2
+        }
+      }
+    ],
+    "portable": [
+      {
+        "job": 145991227033,
+        "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47620810735/job/145991227033",
+        "series": {
+          "platform": "darwin",
+          "arch": "arm64",
+          "node": "v22.23.5",
+          "startedAt": "2026-12-06T07:02:07.734Z",
+          "asr": "MOCKED or absent; no recognition-quality claim",
+          "checks": [
+            {
+              "name": "unit",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 0.169
+            },
+            {
+              "name": "live-browser-test",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 30.484
+            },
+            {
+              "name": "live-resilience-test",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 3.876
+            },
+            {
+              "name": "live-browser-crash-test",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 10.629
+            },
+            {
+              "name": "live-archive-integrity-test",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 3.352
+            },
+            {
+              "name": "offline-shell-test",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 1.176
+            },
+            {
+              "name": "live-storage-load-test",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 155.832
+            },
+            {
+              "name": "live-archive-load-test",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 24.682
+            }
+          ]
+        },
+        "archive": {
+          "status": "PASS",
+          "blocks": 5400,
+          "bytesPerBlock": 32768,
+          "equivalentAudioSeconds": 10800,
+          "confirmedBytes": 176947200,
+          "physicalFileBytes": 176947200,
+          "integrity": {
+            "status": "verified",
+            "verifiedBytes": 176947200,
+            "legacyBytes": 0
+          },
+          "writeSeconds": 18.139199999999953,
+          "verifySeconds": 5.277900000000023,
+          "profile": "regular disk-backed Chromium",
+          "limitations": "Accelerated 5400 random blocks representing 2-second archive intervals. Real OPFS file and checksums; not encoded audio, three hours wall time, video conference load or actual disk-full test."
+        },
+        "pcm": {
+          "audioSeconds": 10800,
+          "wallSeconds": 147.04289999999992,
+          "pcmBytes": 691200000,
+          "coveredSamples": 172800000,
+          "windows": 432,
+          "heap": [
+            {
+              "seconds": 0,
+              "bytes": 3332882
+            },
+            {
+              "seconds": 900,
+              "bytes": 41642880
+            },
+            {
+              "seconds": 1800,
+              "bytes": 10875683
+            },
+            {
+              "seconds": 2700,
+              "bytes": 8805479
+            },
+            {
+              "seconds": 3600,
+              "bytes": 14540971
+            },
+            {
+              "seconds": 4500,
+              "bytes": 14572043
+            },
+            {
+              "seconds": 5400,
+              "bytes": 14541507
+            },
+            {
+              "seconds": 6300,
+              "bytes": 14541571
+            },
+            {
+              "seconds": 7200,
+              "bytes": 14573595
+            },
+            {
+              "seconds": 8100,
+              "bytes": 21676879
+            },
+            {
+              "seconds": 9000,
+              "bytes": 39677815
+            },
+            {
+              "seconds": 9900,
+              "bytes": 39655503
+            }
+          ],
+          "storageBytes": 40964587,
+          "limitations": "Accelerated synthetic storage/queue test; no Whisper, actual 3-hour wall time, original codec, or video conference load."
+        }
+      },
+      {
+        "job": 145991227234,
+        "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47620810735/job/145991227234",
+        "series": {
+          "platform": "win32",
+          "arch": "x64",
+          "node": "v22.23.5",
+          "startedAt": "2026-12-06T07:02:23.715Z",
+          "asr": "MOCKED or absent; no recognition-quality claim",
+          "checks": [
+            {
+              "name": "unit",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 0.22
+            },
+            {
+              "name": "live-browser-test",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 31.825
+            },
+            {
+              "name": "live-resilience-test",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 3.624
+            },
+            {
+              "name": "live-browser-crash-test",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 10.699
+            },
+            {
+              "name": "live-archive-integrity-test",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 0.956
+            },
+            {
+              "name": "offline-shell-test",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 0.862
+            },
+            {
+              "name": "live-storage-load-test",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 171.346
+            },
+            {
+              "name": "live-archive-load-test",
+              "status": "PASS",
+              "exitCode": 0,
+              "seconds": 52.635
+            }
+          ]
+        },
+        "archive": {
+          "status": "PASS",
+          "blocks": 5400,
+          "bytesPerBlock": 32768,
+          "equivalentAudioSeconds": 10800,
+          "confirmedBytes": 176947200,
+          "physicalFileBytes": 176947200,
+          "integrity": {
+            "status": "verified",
+            "verifiedBytes": 176947200,
+            "legacyBytes": 0
+          },
+          "writeSeconds": 47.618899999999904,
+          "verifySeconds": 3.740899999999907,
+          "profile": "regular disk-backed Chromium",
+          "limitations": "Accelerated 5400 random blocks representing 2-second archive intervals. Real OPFS file and checksums; not encoded audio, three hours wall time, video conference load or actual disk-full test."
+        },
+        "pcm": {
+          "audioSeconds": 10800,
+          "wallSeconds": 162.5406000000001,
+          "pcmBytes": 691200000,
+          "coveredSamples": 172800000,
+          "windows": 432,
+          "heap": [
+            {
+              "seconds": 0,
+              "bytes": 3338110
+            },
+            {
+              "seconds": 900,
+              "bytes": 43237344
+            },
+            {
+              "seconds": 1800,
+              "bytes": 10716058
+            },
+            {
+              "seconds": 2700,
+              "bytes": 33267238
+            },
+            {
+              "seconds": 3600,
+              "bytes": 14579846
+            },
+            {
+              "seconds": 4500,
+              "bytes": 14605290
+            },
+            {
+              "seconds": 5400,
+              "bytes": 14580010
+            },
+            {
+              "seconds": 6300,
+              "bytes": 14574946
+            },
+            {
+              "seconds": 7200,
+              "bytes": 14605326
+            },
+            {
+              "seconds": 8100,
+              "bytes": 39481786
+            },
+            {
+              "seconds": 9000,
+              "bytes": 39727878
+            },
+            {
+              "seconds": 9900,
+              "bytes": 39693670
+            }
+          ],
+          "storageBytes": 40820054,
+          "limitations": "Accelerated synthetic storage/queue test; no Whisper, actual 3-hour wall time, original codec, or video conference load."
+        }
+      }
+    ],
+    "linuxSmoke": {
+      "job": 145991226933,
+      "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47620810613/job/145991226933",
+      "archive": {
+        "status": "PASS",
+        "blocks": 5400,
+        "bytesPerBlock": 32768,
+        "equivalentAudioSeconds": 10800,
+        "confirmedBytes": 176947200,
+        "physicalFileBytes": 176947200,
+        "integrity": {
+          "status": "verified",
+          "verifiedBytes": 176947200,
+          "legacyBytes": 0
+        },
+        "writeSeconds": 15.70279999999999,
+        "verifySeconds": 7.047299999999988,
+        "profile": "regular disk-backed Chromium",
+        "limitations": "Accelerated 5400 random blocks representing 2-second archive intervals. Real OPFS file and checksums; not encoded audio, three hours wall time, video conference load or actual disk-full test."
+      },
+      "pcm": {
+        "audioSeconds": 10800,
+        "wallSeconds": 252.6134,
+        "pcmBytes": 691200000,
+        "coveredSamples": 172800000,
+        "windows": 432,
+        "heap": [
+          {
+            "seconds": 0,
+            "bytes": 3332410
+          },
+          {
+            "seconds": 900,
+            "bytes": 41839804
+          },
+          {
+            "seconds": 1800,
+            "bytes": 10824263
+          },
+          {
+            "seconds": 2700,
+            "bytes": 8752499
+          },
+          {
+            "seconds": 3600,
+            "bytes": 14574187
+          },
+          {
+            "seconds": 4500,
+            "bytes": 14606979
+          },
+          {
+            "seconds": 5400,
+            "bytes": 14575911
+          },
+          {
+            "seconds": 6300,
+            "bytes": 14575847
+          },
+          {
+            "seconds": 7200,
+            "bytes": 14574539
+          },
+          {
+            "seconds": 8100,
+            "bytes": 25258299
+          },
+          {
+            "seconds": 9000,
+            "bytes": 25258735
+          },
+          {
+            "seconds": 9900,
+            "bytes": 25258831
+          }
+        ],
+        "storageBytes": 41661316,
+        "limitations": "Accelerated synthetic storage/queue test; no Whisper, actual 3-hour wall time, original codec, or video conference load."
+      },
+      "browserChecks": [
+        "parallel default",
+        "text arrives before stop with real capture",
+        "summary blocked for preliminary text",
+        "second browser tab cannot open the writer of an active session",
+        "ASR pause does not stop capture/checkpoints",
+        "pause/resume + stop preserves original audio",
+        "queue drains; summary available only after completion",
+        "local summary and tasks use the final edited transcript",
+        "PCM and original archive checkpoints committed",
+        "reload restores persisted transcript and audio",
+        "manual edits survive reload with subsequent machine text",
+        "continued capture after reload retains session, old results and separate original audio parts",
+        "manual speaker assignment and edited text survive streaming, reload and continuation",
+        "390px layout has no horizontal overflow",
+        "rollback query selects original mode",
+        "existing file upload regression",
+        "injected quota exhaustion raises a visible storage warning and ends capture",
+        "no page errors or external requests in mocked integration"
+      ],
+      "resilienceChecks": [
+        "four failed attempts; explicit Large/WASM retained without Base substitution; capture continues",
+        "resume drains exactly three windows; one warm model reused",
+        "concurrent writer blocked by Web Lock",
+        "worker crash/reopen preserves original bytes and committed results",
+        "crash with unfinished tail reprocesses only missing window",
+        "corrupted PCM rejected by SHA-256 during recovery",
+        "optional full second pass retains draft, commits final tail, runs only once",
+        "storage sequence failure does not advance saved checkpoint",
+        "slow inference grows the stored queue while one fixed Whisper candidate drains it"
+      ],
+      "regressionOutcomes": [
+        "Video source URL/metadata/bounds/privacy/cancellation: PASS",
+        "Live translation core and UI smoke: PASS",
+        "Speech Lab browser smoke: PASS",
+        "Speech Lab isolated video UI smoke: PASS",
+        "Speech Lab live translation mocked browser smoke: PASS",
+        "Speech Lab live translation resilience: PASS",
+        "Screen recording: native encode/mix, pause, downloads, silent/mic-only, ended, cancellation, errors, layout: PASS",
+        "Video decode/ASR handoff/download E2E: PASS",
+        "Video URL metadata/download/cache/errors/cancel/mobile: PASS",
+        "Meeting folders: automatic audio/TXT pair, topic/date, exact bytes, folder selected after ASR, no unsolicited downloads, repeat saves and edited TXT: PASS",
+        "responsive passed",
+        "recording audio download and remove passed",
+        "streamed edits views txt passed []"
+      ]
+    },
+    "runs": {
+      "isolatedDiskFull": {
+        "commit": "f9269cfa4f52c772bc0edacc8061361853fb00af",
+        "status": "PASS",
+        "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47620468349"
+      },
+      "qualityEnglish": {
+        "commit": "f9269cfa4f52c772bc0edacc8061361853fb00af",
+        "status": "PASS",
+        "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47620468373"
+      },
+      "portableWindowsMacOS": {
+        "commit": "d6da523a1fcaa0280d337b7a64699433d57081ee",
+        "status": "PASS",
+        "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47620810735"
+      },
+      "linuxSmoke": {
+        "commit": "d6da523a1fcaa0280d337b7a64699433d57081ee",
+        "status": "PASS",
+        "url": "https://github.com/Ivankorytnik/Sound/actions/runs/47620810613"
+      }
+    }
+  },
+  "acceptance": {
+    "passedInTestScope": 15,
+    "partial": [
+      "LT-05",
+      "LT-06"
+    ],
+    "blocked": [
+      "LT-07"
+    ],
+    "independentSignoff": "pending",
+    "protocol": "SPEECHLAB_LIVE_LT.md"
+  }
+}

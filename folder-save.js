@@ -86,6 +86,30 @@
   }
   let sourceContext = { file: null, date: new Date(), title: null, folders: new Map() };
   let saveQueue = Promise.resolve();
+  const liveContexts = new Map();
+  const LIVE_MARKER = '.speechlab-session.json';
+  function liveContext(info) {
+    if (typeof info?.id !== 'string' || !info.id || info.id.length > 200) throw new Error('Invalid live session ID');
+    let context = liveContexts.get(info.id);
+    if (!context) {
+      context = { sessionId: info.id, date: new Date(Number.isFinite(info.createdAt) ? info.createdAt : Date.now()), title: null, folders: new Map(), file: null };
+      liveContexts.set(info.id, context);
+    }
+    return context;
+  }
+  function setLiveSession(info, saver) {
+    sourceContext = liveContext(info);
+    sourceContext.saveMeeting = saver;
+  }
+  function prepareLiveExport(info, text) {
+    const context = liveContext(info);
+    return { root: selectedDirectory, context, title: meetingTitle(context, text) };
+  }
+  function reportLive(info, message, error=false) {
+    if (sourceContext.sessionId !== info?.id) return;
+    setFolderStatus(message, error ? 'error' : 'ok');
+    showFolderToast(message, error ? 'error' : 'ok');
+  }
   function setSource(file, recorded = false) {
     const date = recorded && Number.isFinite(file?.lastModified) ? new Date(file.lastModified) : new Date();
     sourceContext = { file, date, title: null, folders: new Map() };
@@ -105,10 +129,33 @@
     saveQueue = result.catch(() => {});
     return result;
   }
+  async function readLiveMarker(directory) {
+    try {
+      const file = await (await directory.getFileHandle(LIVE_MARKER)).getFile();
+      if (file.size > 4096) return null;
+      const marker = JSON.parse(await file.text());
+      return marker.version === 1 && typeof marker.sessionId === 'string' && typeof marker.title === 'string' && sanitizeFileName(marker.title) === marker.title ? marker : null;
+    } catch (error) {
+      if (error?.name === 'NotFoundError' || error instanceof SyntaxError) return null;
+      throw error;
+    }
+  }
   async function meetingDirectory(root, context, title) {
     let folders = context.folders.get(root);
     if (!folders) { folders = new Map(); context.folders.set(root, folders); }
-    if (folders.has(title)) return folders.get(title);
+    const key = context.sessionId || title;
+    if (folders.has(key)) return folders.get(key);
+    // Recover the session's original folder even after reloading or editing its topic.
+    if (context.sessionId && typeof root.entries === 'function') {
+      for await (const [name, directory] of root.entries()) {
+        if (directory.kind !== 'directory' || !/_\d{8}(?:_\d+)?$/u.test(name)) continue;
+        const marker = await readLiveMarker(directory);
+        if (marker?.sessionId === context.sessionId) {
+          const entry = { directory, name, title: marker.title, audioSaved: false, savedText: null };
+          context.title = marker.title; folders.set(key, entry); return entry;
+        }
+      }
+    }
     for (let i = 0; i < 1000; i++) {
       const name = i ? `${title}_${i + 1}` : title;
       try { await root.getDirectoryHandle(name); }
@@ -116,8 +163,14 @@
         if (error?.name === 'TypeMismatchError') continue;
         if (error?.name !== 'NotFoundError') throw error;
         const directory = await root.getDirectoryHandle(name, { create: true });
-        const entry = { directory, name, audioSaved: false, savedText: null };
-        folders.set(title, entry); return entry;
+        const entry = { directory, name, title, audioSaved: false, savedText: null };
+        if (context.sessionId) {
+          const existing = await readLiveMarker(directory);
+          if (existing && existing.sessionId !== context.sessionId) continue;
+          if (!existing) await writeFile(directory, new Blob([JSON.stringify({version:1,sessionId:context.sessionId,title})],{type:'application/json'}), LIVE_MARKER);
+          context.title = title;
+        }
+        folders.set(key, entry); return entry;
       }
     }
     throw new Error('Не удалось подобрать свободное имя папки');
@@ -130,8 +183,34 @@
     catch (error) { try { await writable.abort(); } catch {} throw error; }
     return fileName;
   }
+  // Compare in bounded chunks; never overwrite another file or duplicate an identical part.
+  async function sameBytes(left, right) {
+    if (left.size !== right.size) return false;
+    for (let offset=0;offset<left.size;offset+=1048576) {
+      const [a,b]=await Promise.all([left.slice(offset,offset+1048576).arrayBuffer(),right.slice(offset,offset+1048576).arrayBuffer()]);
+      const x=new Uint8Array(a),y=new Uint8Array(b);
+      if (x.some((v,i)=>v!==y[i])) return false;
+    }
+    return true;
+  }
+  async function writeLiveFile(directory, blob, requestedName) {
+    const safe = sanitizeFileName(requestedName), dot = safe.lastIndexOf('.');
+    const base=dot>0?safe.slice(0,dot):safe, ext=dot>0?safe.slice(dot):'';
+    for (let i=0;i<1000;i++) {
+      const name=i?base+' ('+i+')'+ext:safe;
+      try {
+        const existing=await (await directory.getFileHandle(name)).getFile();
+        if(await sameBytes(existing,blob)) return name;
+      } catch(error) {
+        if(error?.name==='NotFoundError') return writeFile(directory,blob,name);
+        throw error;
+      }
+    }
+    throw new Error('Не удалось подобрать имя файла сессии');
+  }
   function saveMeeting() {
     const root = selectedDirectory, context = sourceContext, text = transcriptText();
+    if (context.sessionId) return root && context.saveMeeting ? context.saveMeeting() : Promise.resolve(false);
     if (!root || !context.file || !text) return Promise.resolve(false);
     const title = meetingTitle(context, text);
     return enqueueSave(async () => {
@@ -158,27 +237,36 @@
   }
 
   function saveBlobToFolder(blob, requestedName, options = {}) {
-    const root = selectedDirectory, context = sourceContext;
-    const title = meetingTitle(context, transcriptText());
-    const suffix = options.suffix === '_meeting_summary' ? options.suffix : '';
-    const requested = title + suffix + extensionOf(requestedName);
-    return enqueueSave(async () => {
-      if (!root) return fallbackDownload(blob, requested);
+    const destination=options.destination;
+    const root=destination?destination.root:selectedDirectory, context=destination?destination.context:sourceContext;
+    const title=destination?destination.title:meetingTitle(context,transcriptText());
+    const suffix=/^_(?:meeting_summary|session|audio_part_\d+)$/.test(options.suffix||'')?options.suffix:'';
+    const requested=title+suffix+extensionOf(requestedName);
+    return enqueueSave(async()=>{
+      if (!root) {
+        if(options.automatic)throw new Error('Папка сохранения не выбрана');
+        return fallbackDownload(blob,requested);
+      }
+      const save=async()=>{
+        if(!await ensureWritePermission(root))throw new Error('Нет разрешения на запись');
+        const entry=await meetingDirectory(root,context,title);
+        const name=(entry.title||title)+suffix+extensionOf(requestedName);
+        const fileName=context.sessionId?await writeLiveFile(entry.directory,blob,name):await writeFile(entry.directory,blob,name);
+        if(context===sourceContext&&!options.automatic){setFolderStatus(`Сохранено: ${entry.name}/${fileName}`,'ok');showFolderToast(`Сохранено в папку «${entry.name}»`);}
+      };
       try {
-        if (!await ensureWritePermission(root)) throw new Error('Нет разрешения на запись');
-        const entry = await meetingDirectory(root, context, title);
-        const fileName = await writeFile(entry.directory, blob, requested);
-        setFolderStatus(`Сохранено: ${entry.name}/${fileName}`, 'ok');
-        showFolderToast(`Сохранено в папку «${entry.name}»`);
-      } catch (error) {
-        setFolderStatus(`Ошибка сохранения: ${error?.message || 'ошибка'}`, 'error');
-        showFolderToast('Сохранение в папку не удалось. Открываю обычную загрузку.', 'error');
-        return fallbackDownload(blob, requested);
+        // Serialize folder ownership markers even when different tabs export different sessions.
+        if(context.sessionId&&navigator.locks)await navigator.locks.request('speechlab-export-folder',save);
+        else await save();
+      } catch(error) {
+        if(options.automatic)throw error;
+        if(context===sourceContext){setFolderStatus(`Ошибка сохранения: ${error?.message || 'ошибка'}`,'error');showFolderToast('Сохранение в папку не удалось. Открываю обычную загрузку.','error');}
+        return fallbackDownload(blob,requested);
       }
     });
   }
 
-  window.SpeechLabFiles = Object.freeze({ save: saveBlobToFolder, setSource, saveMeeting });
+  window.SpeechLabFiles = Object.freeze({ save: saveBlobToFolder, setSource, setLiveSession, prepareLiveExport, reportLive, saveMeeting });
 
   function injectStyles() {
     const style = document.createElement('style');

@@ -106,10 +106,10 @@ export function createResilientTranscriber(candidates, jobId, emit, options = {}
   let current = null;
   let resolved = null;
 
-  async function transcribe(audio, generationOptions) {
+  async function transcribe(audio, generationOptions, prepareOnly = false) {
     if (cancelled) throw abortError();
     if (busy) throw new Error('Распознавание фрагмента уже выполняется.');
-    if (!(audio instanceof Float32Array) || !audio.length) {
+    if (!prepareOnly && (!(audio instanceof Float32Array) || !audio.length)) {
       throw new Error('Пустой или неподдерживаемый аудиофрагмент.');
     }
     busy = true;
@@ -129,6 +129,7 @@ export function createResilientTranscriber(candidates, jobId, emit, options = {}
             if (cancelled) throw abortError();
             emit('engine', { ...candidate, cached: false });
           }
+          if(prepareOnly){resolved=candidate;return null;}
           // Transfer a COPY only. The supervisor retains the original chunk for retries.
           const copy = audio.slice();
           const result = await client.request('infer', {
@@ -171,6 +172,7 @@ export function createResilientTranscriber(candidates, jobId, emit, options = {}
 
   return {
     transcribe,
+    prepare: () => transcribe(null, null, true),
     get current() { return resolved || current; },
     get attempts() { return failures.slice(); },
     close() {

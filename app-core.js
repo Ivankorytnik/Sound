@@ -2,10 +2,10 @@
   'use strict';
 
   const BUILD = {
-    version: 'v1.6.5',
-    date: '21.10.2026',
-    time: '11:46',
-    key: 'v1.6.5-20261021-01',
+    version: 'v2.0.0',
+    date: '06.12.2026',
+    time: 'релиз',
+    key: 'speechlab-live-20261206-01',
   };
 
   const MAX_FILE_SIZE = 300 * 1024 * 1024;
@@ -39,6 +39,7 @@
   };
 
   const state = {
+    liveSession: null,
     mode: 'dictaphone', selectedFile: null, previewUrl: null, recordedBlob: null, currentDuration: 0,
     transcriptionWorker: null, transcriptionJobId: null, transcriptionBusy: false, transcriptionStartedAt: 0,
     displayStream: null, micStream: null, mixContext: null, mixDestination: null, captureRecorder: null, captureChunks: [],
@@ -155,7 +156,8 @@
     });
   }
 
-  async function startCapture() {
+  async function startCapture(resumeSessionId=null) {
+  if (state.liveSession?.saving) return showToast('Заверши сохранение сессии.', 'error');
   if (state.captureStarting || state.captureStopping || state.captureRecorder) return;
   if (state.transcriptionBusy) return showToast('Сначала останови распознавание.', 'error');
   if (state.dictaphoneStarting || state.dictaphoneRecorder) return showToast('Сначала останови диктофон.', 'error');
@@ -247,8 +249,9 @@
     state.captureChunks = [];
     state.captureRecordingError = null;
     const recorder = new MediaRecorder(recordStream, mimeType ? { mimeType } : undefined);
+    await prepareLiveSession(recordStream,recorder,resumeSessionId);
     state.captureRecorder = recorder;
-    recorder.addEventListener('dataavailable', ({ data }) => { if (data?.size) state.captureChunks.push(data); });
+    recorder.addEventListener('dataavailable', ({ data }) => { if (data?.size && !state.liveSession) state.captureChunks.push(data); });
     recorder.addEventListener('stop', () => { void finishCaptureRecording(); }, { once: true });
     recorder.addEventListener('error', (event) => {
       state.captureRecordingError = event.error?.message || 'Ошибка MediaRecorder.';
@@ -266,22 +269,26 @@
     els.lastSourceText.textContent = displaySurfaceLabel(actualSurface);
     videoTrack?.addEventListener('ended', () => {
       if (!state.captureRecorder) return;
+      state.liveSession?.log({type:'display-ended'});
       state.captureRecordingError = 'Демонстрация экрана завершилась';
       stopCapture();
     }, { once: true });
     systemTracks.forEach((track) => {
       track.addEventListener('ended', () => {
         if (!state.captureRecorder) return;
+        state.liveSession?.log({type:'system-audio-ended'});
         state.captureRecordingError = 'Звуковая дорожка встречи завершилась';
         stopCapture();
       }, { once: true });
       track.addEventListener('mute', () => {
+        state.liveSession?.log({type:'system-audio-muted'});
         if (state.captureRecorder?.state !== 'recording') return;
         setCaptureStatus('warning', 'ЗВУК ВСТРЕЧИ ПРЕРВАН');
         setIndicator(els.systemIndicator, els.systemStatus, false, 'Звук встречи: источник временно без сигнала');
         showCaptureDiagnostic('Системное аудио прервано', 'Браузер перестал передавать звук. Проверь «Поделиться аудио».', { retryTab: false, testMic: false });
       });
       track.addEventListener('unmute', () => {
+        state.liveSession?.log({type:'system-audio-unmuted'});
         if (state.captureRecorder?.state !== 'recording') return;
         setCaptureStatus('recording', 'ИДЁТ ЗАПИСЬ');
         setIndicator(els.systemIndicator, els.systemStatus, true, 'Звук встречи: аудиодорожка восстановлена');
@@ -290,6 +297,7 @@
     });
     state.micStream?.getAudioTracks().forEach((track) => {
       track.addEventListener('ended', () => {
+        state.liveSession?.log({type:'microphone-ended'});
         if (state.captureRecorder?.state !== 'recording') return;
         setIndicator(els.micIndicator, els.micStatus, false, 'Микрофон отключился; звук встречи продолжается');
         showCaptureDiagnostic('Микрофон отключился', 'Звук встречи продолжает записываться, но твой микрофон больше недоступен.', { retryTab: false, testMic: false });
@@ -398,8 +406,11 @@
   const recorder = state.captureRecorder;
   const duration = Math.max(0, (Date.now() - state.captureStartedAt) / 1000);
   const mime = recorder.mimeType || 'audio/webm';
-  const blob = new Blob(state.captureChunks, { type: mime });
-  const hadError = !!state.captureRecordingError;
+  const live=state.liveSession;
+  let blob;
+  try { blob=live?await live.finish():new Blob(state.captureChunks,{type:mime}); }
+  catch(error){showToast(`Сбой сохранения: ${error.message}. Используйте восстановление.`, 'error',8000);blob=new Blob(state.captureChunks,{type:mime});setTranscriptionBusy(false);}
+  const hadError = !!state.captureRecordingError || !!live?.storageError;
   state.captureRecorder = null;
   stopMediaStream(state.displayStream);
   stopMediaStream(state.micStream);
@@ -422,7 +433,7 @@
   }
   const ext = mime.includes('ogg') ? 'ogg' : mime.includes('mp4') ? 'm4a' : 'webm';
   const file = new File([blob], `meeting_${timestampForFile()}.${ext}`, { type: mime });
-  const accepted = selectFile(file, { label: 'ЗАПИСЬ РАЗГОВОРА', duration, keepMode: true, recorded: true });
+  const accepted = selectFile(file, { label: 'ЗАПИСЬ РАЗГОВОРА', duration, keepMode: true, recorded: true, live:!!live });
   if (!accepted) {
     await downloadBlob(blob, file.name);
     showToast('Запись слишком длинная для распознавания — сохранена как аудиофайл.', 'error', 6200);
@@ -430,7 +441,8 @@
   }
   setCaptureStatus(hadError ? 'warning' : 'idle', hadError ? 'ЗАПИСЬ ПРЕРВАНА · АУДИО СОХРАНЕНО' : 'ЗАПИСЬ ГОТОВА');
   if (hadError) showToast('Запись прервалась. Доступную часть можно скачать.', 'error', 5200);
-  else if (els.autoTranscribeToggle.checked) await startTranscription();
+  else if (!live && els.autoTranscribeToggle.checked) await startTranscription();
+  if(live?.complete)void live.autoSave();
 }
 
   async function testMicrophone() {
@@ -446,7 +458,8 @@
     } finally { els.testMicBtn.disabled = false; }
   }
 
-  async function startDictaphone() {
+  async function startDictaphone(resumeSessionId=null) {
+  if (state.liveSession?.saving) return showToast('Заверши сохранение сессии.', 'error');
   if (state.dictaphoneStarting || state.dictaphoneStopping || state.dictaphoneRecorder) return;
   if (state.transcriptionBusy) return showToast('Сначала останови распознавание.', 'error');
   if (state.captureStarting || state.captureRecorder) return showToast('Сначала останови захват разговора.', 'error');
@@ -460,8 +473,9 @@
     state.dictaphoneChunks = [];
     state.dictaphoneRecordingError = null;
     const recorder = new MediaRecorder(state.dictaphoneStream, mimeType ? { mimeType } : undefined);
+    await prepareLiveSession(state.dictaphoneStream,recorder,resumeSessionId);
     state.dictaphoneRecorder = recorder;
-    recorder.addEventListener('dataavailable', ({ data }) => { if (data?.size) state.dictaphoneChunks.push(data); });
+    recorder.addEventListener('dataavailable', ({ data }) => { if (data?.size && !state.liveSession) state.dictaphoneChunks.push(data); });
     recorder.addEventListener('stop', () => { void finishDictaphone(); }, { once: true });
     recorder.addEventListener('error', (event) => {
       state.dictaphoneRecordingError = event.error?.message || 'Ошибка MediaRecorder.';
@@ -512,8 +526,11 @@
   const recorder = state.dictaphoneRecorder;
   const duration = Math.max(0, (Date.now() - state.dictaphoneStartedAt) / 1000);
   const mime = recorder.mimeType || 'audio/webm';
-  const blob = new Blob(state.dictaphoneChunks, { type: mime });
-  const hadError = !!state.dictaphoneRecordingError;
+  const live=state.liveSession;
+  let blob;
+  try { blob=live?await live.finish():new Blob(state.dictaphoneChunks,{type:mime}); }
+  catch(error){showToast(`Сбой сохранения: ${error.message}. Используйте восстановление.`, 'error',8000);blob=new Blob(state.dictaphoneChunks,{type:mime});setTranscriptionBusy(false);}
+  const hadError = !!state.dictaphoneRecordingError || !!live?.storageError;
   state.dictaphoneRecorder = null;
   stopMediaStream(state.dictaphoneStream);
   state.dictaphoneStream = null;
@@ -527,14 +544,15 @@
   if (!blob.size) return showToast('Не удалось сохранить аудио диктофона.', 'error');
   const ext = mime.includes('ogg') ? 'ogg' : mime.includes('mp4') ? 'm4a' : 'webm';
   const file = new File([blob], `dictaphone_${timestampForFile()}.${ext}`, { type: mime });
-  const accepted = selectFile(file, { label: 'ДИКТОФОН', duration, keepMode: true, recorded: true });
+  const accepted = selectFile(file, { label: 'ДИКТОФОН', duration, keepMode: true, recorded: true, live:!!live });
   if (!accepted) {
     await downloadBlob(blob, file.name);
     showToast('Запись слишком длинная для распознавания — сохранена как аудиофайл.', 'error', 6200);
     return;
   }
   if (hadError) showToast('Запись прервалась. Доступную часть можно скачать.', 'error', 5200);
-  else if (els.dictaphoneAutoTranscribeToggle.checked) await startTranscription();
+  else if (!live && els.dictaphoneAutoTranscribeToggle.checked) await startTranscription();
+  if(live?.complete)void live.autoSave();
 }
 
   function looksLikeMedia(file) {
@@ -549,7 +567,7 @@
 }
 
   function selectFile(file, options = {}) {
-  if (state.transcriptionBusy) {
+  if ((state.transcriptionBusy || state.liveSession?.saving) && !options.live) {
     showToast('Сначала останови распознавание, затем выбери другой файл.', 'error', 4500);
     return false;
   }
@@ -557,21 +575,24 @@
     showToast('Нужен аудио- или видеофайл.', 'error');
     return false;
   }
-  try { validateSelectedFile(file, options.duration); }
+  try { if(!options.live)validateSelectedFile(file, options.duration); }
   catch (error) { showToast(error.message, 'error', 5200); return false; }
+  if(!options.live&&state.liveSession){state.liveSession.close();state.liveSession=null;document.body.dataset.liveIncomplete='false';}
   if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
   els.audioPreview.pause();
   state.selectedFile = file;
-  window.SpeechLabFiles?.setSource(file, !!options.recorded);
+  if(!options.live)window.SpeechLabFiles?.setSource(file, !!options.recorded);
   state.recordedBlob = options.recorded ? file : null;
   state.currentDuration = Number.isFinite(options.duration) ? options.duration : 0;
-  resetResult();
+  if(!options.live)resetResult();
   els.fileLabel.textContent = options.label || 'ФАЙЛ';
+  if(options.live&&(state.liveSession?.session?.archives?.length||0)>1)els.fileLabel.textContent+=` · ЧАСТЬ ${(state.liveSession.session.archiveIndex||0)+1}`;
   els.fileName.textContent = file.name || 'audio';
   els.fileMeta.textContent = `${formatBytes(file.size)} · ${file.type || 'медиафайл'}`;
   els.fileCard.classList.remove('hidden');
   els.transcribeBtn.disabled = false;
   els.downloadAudioBtn?.classList.toggle('hidden', !options.recorded);
+  if(els.downloadAudioBtn)els.downloadAudioBtn.textContent=options.live&&(state.liveSession?.session?.archives?.length||0)>1?'СКАЧАТЬ ТЕКУЩУЮ ЧАСТЬ АУДИО':'СКАЧАТЬ АУДИОЗАПИСЬ';
   state.previewUrl = URL.createObjectURL(file);
   els.audioPreview.src = state.previewUrl;
   els.audioPreview.classList.remove('hidden');
@@ -582,7 +603,8 @@
 }
 
   function clearFile() {
-  if (state.transcriptionBusy) return;
+  if (state.transcriptionBusy || state.liveSession?.saving) return;
+  state.liveSession?.close();state.liveSession=null;document.body.dataset.liveIncomplete='false';
   state.selectedFile = null; window.SpeechLabFiles?.setSource(null);
   state.recordedBlob = null;
   state.currentDuration = 0;
@@ -625,7 +647,7 @@
   els.modelSelect.disabled = value;
   els.qualitySelect.disabled = value;
   els.cleanupSelect.disabled = value;
-  els.transcribeBtnText.textContent = value ? 'ОСТАНОВИТЬ РАСПОЗНАВАНИЕ' : 'РАСПОЗНАТЬ РЕЧЬ';
+  els.transcribeBtnText.textContent = value ? 'ОСТАНОВИТЬ РАСПОЗНАВАНИЕ' : state.liveSession?.complete ? 'ПЕРЕПРОВЕРИТЬ СЕССИЮ' : 'РАСПОЗНАТЬ РЕЧЬ';
 }
 
   function getProfile() {
@@ -710,6 +732,11 @@
   }
 
   async function startTranscription() {
+  if(state.liveSession){
+    try{if(state.liveSession.complete)await state.liveSession.recheck();else await state.liveSession.toggleRecognition();}
+    catch(error){setTranscriptionBusy(false);showToast(error.message,'error');}
+    return;
+  }
   if (state.transcriptionBusy) { cancelTranscription(); return; }
   if (!state.selectedFile) return;
   if (state.captureStarting || state.captureRecorder || state.captureStopping || state.dictaphoneStarting || state.dictaphoneRecorder || state.dictaphoneStopping) {
@@ -846,7 +873,15 @@
 
   let machineText = '';
   let editorDirty = false;
-  els.transcript.addEventListener('input', () => { editorDirty = true; });
+  function persistLiveEditor() {
+    const live=state.liveSession;
+    if(live)void live.saveEditor({text:els.transcript.value,machineText,dirty:editorDirty,speakers:[...live.speakers]})
+      .catch(error=>showToast(`Правки не сохранены: ${error.message}`,'error'));
+  }
+  els.transcript.addEventListener('input', () => {
+    editorDirty = true;
+    persistLiveEditor();
+  });
   function updateEditor(next) {
     const el = els.transcript;
     const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 32;
@@ -875,21 +910,33 @@
     updateWordCount(); els.audioDuration.textContent = formatTime(state.currentDuration);
   }
 
+  function segmentKey(segment) {
+    return JSON.stringify([segment.timestamp,segment.text]);
+  }
+
+  function labelledTranscript(segments, transcript) {
+    if (segments.some(segment => segment.speaker)) return transcriptFromSegments(segments);
+    return transcript;
+  }
+
   function renderResult(output) {
   const transcript = String(output?.text || '').trim();
+  const live=state.liveSession;
   const rawChunks = Array.isArray(output?.chunks) ? output.chunks : [];
   const chunks = rawChunks.filter((chunk) => chunk && typeof chunk === 'object').map((chunk) => {
     const ts = Array.isArray(chunk.timestamp) ? chunk.timestamp : [];
     const start = Number.isFinite(ts[0]) ? Math.max(0, ts[0]) : 0;
     const end = Number.isFinite(ts[1]) ? Math.max(start, ts[1]) : start;
-    return {
+    const segment = {
       text: String(chunk.text || '').trim(),
       speaker: String(chunk.speaker || ''),
       timestamp: [start, end],
     };
+    if(live)segment.speaker=live.speakers.get(segmentKey(segment))??segment.speaker;
+    return segment;
   }).filter((chunk) => chunk.text);
   state.lastSegments = chunks;
-  updateEditor(transcript);
+  updateEditor(live?labelledTranscript(chunks,transcript):transcript);
   updateWordCount();
   els.segmentCount.textContent = String(chunks.length);
   els.audioDuration.textContent = formatTime(state.currentDuration);
@@ -911,8 +958,19 @@
       select.setAttribute('aria-label', `Говорящий в сегменте ${index + 1}`);
       select.append(new Option('Без имени', ''));
       speakerNames.forEach((name) => select.append(new Option(name, name)));
+      if(chunk.speaker&&!speakerNames.includes(chunk.speaker))select.append(new Option(chunk.speaker,chunk.speaker));
       select.value = chunk.speaker;
-      select.addEventListener('change', () => { chunk.speaker = select.value; rebuildTranscriptFromSegments(); });
+      select.addEventListener('change', () => {
+        chunk.speaker=select.value;
+        if(!live){rebuildTranscriptFromSegments();return;}
+        const key=segmentKey(chunk);
+        if(chunk.speaker)live.speakers.set(key,chunk.speaker);
+        else live.speakers.delete(key);
+        machineText=labelledTranscript(chunks,transcript);
+        if(!editorDirty)els.transcript.value=machineText;
+        updateWordCount();
+        persistLiveEditor();
+      });
       row.append(t, select, x);
     } else row.append(t, x);
     els.segmentsList.append(row);
@@ -922,12 +980,16 @@
   els.resultBlock.classList.remove('hidden');
 }
 
-  function rebuildTranscriptFromSegments() {
-    if (!state.lastSegments.length) return;
-    els.transcript.value = state.lastSegments.map((segment) => {
+  function transcriptFromSegments(segments) {
+    return segments.map((segment) => {
       const text = String(segment.text || '').trim();
       return segment.speaker ? `${segment.speaker}: ${text}` : text;
     }).filter(Boolean).join('\n');
+  }
+
+  function rebuildTranscriptFromSegments() {
+    if (!state.lastSegments.length) return;
+    els.transcript.value = transcriptFromSegments(state.lastSegments);
     updateWordCount();
   }
 
@@ -981,6 +1043,7 @@
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
+  let sheetJsLoadPromise = null;
   async function loadSheetJS() {
   if (window.XLSX) return window.XLSX;
   if (!sheetJsLoadPromise) {
@@ -1033,10 +1096,10 @@
     els.autoCaptureToggle.addEventListener('change', updateCaptureModeUI);
     els.manualSourceSelect.addEventListener('change', updateCaptureModeUI);
     els.speakerLabelsToggle.addEventListener('change', () => els.speakerConfig.classList.toggle('hidden', !els.speakerLabelsToggle.checked));
-    els.startCaptureBtn.addEventListener('click', startCapture); els.stopCaptureBtn.addEventListener('click', stopCapture);
+    els.startCaptureBtn.addEventListener('click', () => startCapture()); els.stopCaptureBtn.addEventListener('click', stopCapture);
     els.retryTabCaptureBtn?.addEventListener('click', () => { els.autoCaptureToggle.checked = false; els.manualSourceSelect.value = 'browser'; updateCaptureModeUI(); startCapture(); });
     els.testMicBtn?.addEventListener('click', testMicrophone);
-    els.startDictaphoneBtn.addEventListener('click', startDictaphone); els.stopDictaphoneBtn.addEventListener('click', stopDictaphone);
+    els.startDictaphoneBtn.addEventListener('click', () => startDictaphone()); els.stopDictaphoneBtn.addEventListener('click', stopDictaphone);
     els.fileInput.addEventListener('change', (e) => { selectFile(e.target.files?.[0]); e.target.value = ''; }); els.removeFileBtn.addEventListener('click', clearFile);
     els.transcribeBtn.addEventListener('click', startTranscription); els.copyBtn.addEventListener('click', copyTranscript); els.downloadBtn.addEventListener('click', downloadText);
     els.downloadExcelBtn.addEventListener('click', downloadExcel); els.downloadAudioBtn.addEventListener('click', downloadAudio);
@@ -1046,12 +1109,12 @@
     els.dropzone.addEventListener('drop', (e) => selectFile(e.dataTransfer?.files?.[0]));
     els.audioPreview.addEventListener('loadedmetadata', () => {
       if (!state.selectedFile || !Number.isFinite(els.audioPreview.duration)) return;
-      if (els.audioPreview.duration > MAX_DURATION_SECONDS) {
+      if (els.audioPreview.duration > MAX_DURATION_SECONDS && !state.liveSession) {
         clearFile();
         showToast('Файл длиннее 90 минут. Раздели запись на части.', 'error', 5200);
         return;
       }
-      state.currentDuration = els.audioPreview.duration;
+      state.currentDuration = state.liveSession?.session?.capturedSamples/16000 || els.audioPreview.duration;
       els.fileMeta.textContent = `${formatBytes(state.selectedFile.size)} · ${formatTime(state.currentDuration)} · ${state.selectedFile.type || 'медиафайл'}`;
       updateEngineHint();
     });
@@ -1077,4 +1140,35 @@
   }
 
   init();
+  const liveReady=import('./live-transcription.mjs').then(({install})=>install({
+    attach:session=>{state.liveSession=session;},
+    duration:seconds=>{state.currentDuration=seconds;els.audioDuration.textContent=formatTime(seconds);},
+    continueCapture:(source,sessionId)=>{if(source==='live'){setMode('live');void startCapture(sessionId);}else{setMode('dictaphone');void startDictaphone(sessionId);}},
+    restoreEditor:editor=>{
+      els.transcript.value=editor.text;machineText=editor.machineText||'';editorDirty=editor.dirty??true;
+      state.liveSession.speakers=new Map(editor.speakers??[]);updateWordCount();
+    },
+    busy:()=>state.transcriptionBusy||!!state.captureRecorder||!!state.dictaphoneRecorder||!!state.liveSession?.saving,
+    begin:(reset=true)=>{if(reset)resetResult();document.body.dataset.liveIncomplete='true';setTranscriptionBusy(true);},
+    end:()=>setTranscriptionBusy(false),
+    result:(output,complete)=>{
+      document.body.dataset.liveIncomplete=complete?'false':'true';
+      renderResult(output);
+      if(complete){setProgress(100,'ГОТОВО','Все сохранённые фрагменты обработаны.');if(state.liveSession?.ended)void state.liveSession.autoSave();}
+    },
+    audio:(blob,duration)=>{selectFile(new File([blob],`recovered_${timestampForFile()}.${blob.type.includes('ogg')?'ogg':'webm'}`,{type:blob.type}),{live:true,recorded:true,keepMode:true,duration});},
+    engine:event=>{els.engineHint.textContent=`${event.modelId} · ${event.device} · модель закреплена на всю сессию`;},
+  })).catch(error=>{
+    showToast(`Новый режим недоступен: ${error.message}. Для прежнего режима откройте ?live=0.`,'error',8000);
+    return {enabled:()=>{if(new URLSearchParams(location.search).get('live')==='0')return false;throw error;}};
+  });
+  async function prepareLiveSession(stream,recorder,resumeSessionId){
+    const live=await liveReady;
+    if(resumeSessionId&&!live.enabled())throw new Error('Для продолжения сессии выберите параллельный режим или только запись.');
+    state.liveSession=null;
+    if(!live.enabled()){live.close?.();window.SpeechLabFiles?.setSource(null);document.body.dataset.liveIncomplete='false';return;}
+    let device='wasm';
+    try{if(await navigator.gpu?.requestAdapter())device='webgpu';}catch{}
+    state.liveSession=await live.start(stream,recorder,{...getProfile(),source:state.mode},els.languageSelect.value,device,resumeSessionId);
+  }
 })();

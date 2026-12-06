@@ -1,8 +1,11 @@
-import { createResilientTranscriber, readableEngineError } from './transcription-runtime.js?build=v1.6.4-20261021-01';
+import { createResilientTranscriber, readableEngineError } from './transcription-runtime.js?build=speechlab-live-20261202-01';
 
 const activeSessions = new Map();
 let activeJobId = null;
 const cancelledJobs = new Set();
+let liveSession = null;
+let liveKey = null;
+let liveJobId = null;
 const post = (type, payload = {}) => self.postMessage({ type, ...payload });
 
 function normalizeText(text) {
@@ -152,7 +155,9 @@ function candidateList(modelId, preferredDevice, quality) {
   if (explicit) {
     const list = [];
     if (webgpu) list.push({ modelId, device: 'webgpu' });
-    if (!modelId.includes('large-v3-turbo')) list.push({ modelId, device: 'wasm' });
+    // An explicit choice must be attempted before any legacy fallback, including
+    // Large on CPU. Live mode pins the first candidate and never downgrades it.
+    list.push({ modelId, device: 'wasm' });
     if (modelId.includes('large-v3-turbo')) {
       if (webgpu) list.push({ modelId: small, device: 'webgpu' });
       list.push({ modelId: base, device: 'wasm' });
@@ -275,13 +280,23 @@ async function transcribeJob(message) {
     if (!Number.isFinite(audio[i])) throw new Error('В аудиоданных обнаружены некорректные значения.');
   }
   const totalSeconds = audio.length / sampleRate;
-  const session = createResilientTranscriber(
-    candidateList(modelId, preferredDevice, quality), jobId,
+  const candidates = candidateList(modelId, preferredDevice, quality);
+  const key = JSON.stringify([modelId,preferredDevice,quality]);
+  if(message.live && liveKey!==key){liveSession?.close();liveSession=null;liveKey=key;}
+  liveJobId=jobId;
+  const session = (message.live && liveSession) || createResilientTranscriber(
+    message.live ? candidates.slice(0,1) : candidates, jobId,
     (type, payload) => {
-      if (!cancelledJobs.has(jobId)) post(type, { jobId, ...payload });
+      const currentId=message.live?liveJobId:jobId;
+      if (!cancelledJobs.has(currentId)) post(type, { jobId:currentId, ...payload });
     },
   );
+  if(message.live)liveSession=session;
   activeSessions.set(jobId, session);
+  if(message.prepareOnly){
+    await session.prepare();
+    post('result',{jobId,output:{text:'',chunks:[],meta:session.current}});return;
+  }
   let device = null;
   let resolvedModel = null;
   const transcriber = async (samples, options) => {
@@ -441,7 +456,7 @@ self.addEventListener('message', (event) => {
       });
     }
   }).finally(() => {
-    activeSessions.get(message.jobId)?.close();
+    if(!message.live)activeSessions.get(message.jobId)?.close();
     activeSessions.delete(message.jobId);
     cancelledJobs.delete(message.jobId);
     activeJobId = null;

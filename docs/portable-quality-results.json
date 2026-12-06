@@ -1,0 +1,128 @@
+{
+  "scope": "Synthetic speech; single observations, not meeting quality or robust speed evidence",
+  "measurements": [
+    {
+      "status": "MEASURED",
+      "config": {
+        "modelId": "onnx-community/whisper-tiny",
+        "preferredDevice": "wasm",
+        "language": "english",
+        "quality": "accurate",
+        "chunkSeconds": 27,
+        "overlapSeconds": 4,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "environment": {
+        "platform": "win32",
+        "arch": "x64",
+        "node": "v24.21.0",
+        "browser": "158.0.8127.107",
+        "browserName": "chrome",
+        "fixture": "fixtures/speech-only/speech-normal.ogg",
+        "fixtureSha256": "731d63e0cc2ec9aad01e6e7b777a252260e1cfd5a742b7a16be611dfba2c96a5",
+        "sampleName": "normal",
+        "measuredAt": "2026-12-05T06:41:48.585Z"
+      },
+      "duration": 35.94,
+      "qualityRegression": false,
+      "limitations": "Synthetic speech only; one warm-cache run each, including model initialization. Live windows submitted immediately, not paced like a meeting. Not conference load or a statistically robust speed claim. CER includes normalized spaces; punctuation/case ignored.",
+      "baseline": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 16.574400000005962,
+        "rtf": 0.461168614357428
+      },
+      "live": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 20.269499999999997,
+        "rtf": 0.5639816360601001
+      }
+    },
+    {
+      "status": "MEASURED",
+      "config": {
+        "modelId": "onnx-community/whisper-tiny",
+        "preferredDevice": "wasm",
+        "language": "english",
+        "quality": "accurate",
+        "chunkSeconds": 27,
+        "overlapSeconds": 4,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "environment": {
+        "platform": "win32",
+        "arch": "x64",
+        "node": "v24.21.0",
+        "browser": "158.0.8127.107",
+        "browserName": "chrome",
+        "fixture": "fixtures/speech-only/speech-over-noise.ogg",
+        "fixtureSha256": "d09362af819a38c1194e3cabd4f1ed891dea1a6446a806ef14c25a7e5998f6f9",
+        "sampleName": "noise",
+        "measuredAt": "2026-12-05T06:42:57.706Z"
+      },
+      "duration": 35.94,
+      "qualityRegression": false,
+      "limitations": "Synthetic speech only; one warm-cache run each, including model initialization. Live windows submitted immediately, not paced like a meeting. Not conference load or a statistically robust speed claim. CER includes normalized spaces; punctuation/case ignored.",
+      "baseline": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 20.619399999976157,
+        "rtf": 0.5737173066214847
+      },
+      "live": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 22.536100000023843,
+        "rtf": 0.6270478575410084
+      }
+    },
+    {
+      "status": "MEASURED",
+      "config": {
+        "modelId": "onnx-community/whisper-tiny",
+        "preferredDevice": "wasm",
+        "language": "english",
+        "quality": "accurate",
+        "chunkSeconds": 27,
+        "overlapSeconds": 4,
+        "useVad": true,
+        "vadThreshold": 0.0035,
+        "detailedTimestamps": true,
+        "cleanup": "standard"
+      },
+      "environment": {
+        "platform": "win32",
+        "arch": "x64",
+        "node": "v24.21.0",
+        "browser": "158.0.8127.107",
+        "browserName": "chrome",
+        "fixture": "fixtures/speech-only/speech-over-music.ogg",
+        "fixtureSha256": "837a842229d796335cab2baaff8726361818441d5b309c1301669cee1e474b6d",
+        "sampleName": "music",
+        "measuredAt": "2026-12-05T06:44:06.117Z"
+      },
+      "duration": 35.94,
+      "qualityRegression": false,
+      "limitations": "Synthetic speech only; one warm-cache run each, including model initialization. Live windows submitted immediately, not paced like a meeting. Not conference load or a statistically robust speed claim. CER includes normalized spaces; punctuation/case ignored.",
+      "baseline": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 26.17280000001192,
+        "rtf": 0.7282359488038932
+      },
+      "live": {
+        "wer": 0,
+        "cer": 0,
+        "seconds": 16.017999999970197,
+        "rtf": 0.44568725653784635
+      }
+    }
+  ]
+}

@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript'}
     def log_message(self, *args): pass
 
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), functools.partial(Quiet, directory=str(ROOT)))
@@ -18,7 +19,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto("http://127.0.0.1:8765", wait_until="networkidle")
     page.wait_for_selector("#appVersion")
-    assert page.locator("#appVersion").inner_text() == "v1.6.5"
+    assert page.locator("#appVersion").inner_text() == "v2.0.0"
     assert page.locator("#chooseSaveFolderBtn").count() == 1
     assert page.locator("#transcribeBtn").is_disabled()
     # Dictaphone is selected by default before any user interaction.
