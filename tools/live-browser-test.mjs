@@ -190,8 +190,11 @@ try{
   checks.push('SL2-QA-01: cancelled display continuation cannot attach the next ordinary meeting to the old session');
   // Real browser filesystem handles, backed by an isolated test OPFS root.
   const chooseFolder=async()=>{
-    await page.waitForSelector('#chooseSaveFolderBtn');
-    await page.locator('#chooseSaveFolderBtn').evaluate(b=>b.click());
+    // The folder picker is inside collapsed advanced settings in the compact UI.
+    await page.waitForSelector('#advancedSettings',{state:'attached'});
+    if(!await page.locator('#advancedSettings').evaluate(e=>e.open))await page.locator('#advancedSettings > summary').click();
+    await page.waitForSelector('#chooseSaveFolderBtn',{state:'visible'});
+    await page.locator('#chooseSaveFolderBtn').click();
     await page.waitForFunction(()=>document.querySelector('#chooseSaveFolderBtn').textContent.includes('СМЕНИТЬ'));
   };
   const exportFiles=async id=>page.evaluate(async id=>{

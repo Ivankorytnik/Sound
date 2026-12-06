@@ -48,8 +48,10 @@ try{
         const jobId=crypto.randomUUID(),start=performance.now();
         const timer=setTimeout(()=>reject(new Error('Real ASR inference timeout')),20*60*1000);
         const finish=(fn,value)=>{clearTimeout(timer);fn(value);};
+        const progress=[];
         worker.onmessage=({data})=>{
           if(data.jobId!==jobId)return;
+          if(data.type==='chunk-progress')progress.push({startSeconds:data.startSeconds,partialText:data.partialText??'',skipped:data.skipped});
           if(data.type==='error')finish(reject,new Error(data.message));
           if(data.type==='result'){
             const output=data.output;
@@ -59,7 +61,7 @@ try{
                 finish(reject,new Error('Actual model/backend differs from the requested config'));return;
               }
             }
-            finish(resolve,{output,seconds:(performance.now()-start)/1000});
+            finish(resolve,{output,progress,seconds:(performance.now()-start)/1000});
           }
         };
         worker.onerror=e=>finish(reject,new Error(e.message||'ASR worker error'));
@@ -104,8 +106,40 @@ try{
     }
     const score=(text,seconds)=>({wer:rate(reference,text),cer:rate(reference,text,true),recognizedWords:words(text).length,seconds,rtf:seconds/(audio.length/16000)});
     const before=score(baseline.output.text,baseline.seconds),after=score(rows.map(r=>r.text).join(' '),liveSeconds);
+    // Diagnostic ablation: preserve the historical assembly algorithm exactly,
+    // applying it to the SAME live decodes, not a second model or tuned corpus.
+    // This is NOT a candidate for release; its looser fuzzy matching may erase
+    // real repetitions/critical words. Only counts, never corpus text, are saved.
+    const legacyNormalize=t=>String(t||'').replace(/[ \t\u00A0]+/gu,' ').replace(/\s+([,.;:!?])/gu,'$1').replace(/([,.;:!?])(?=[А-ЯA-ZЁ])/gu,'$1 ').replace(/\s+/gu,' ').trim();
+    const legacyWord=t=>String(t||'').toLowerCase().replace(/^[^a-zа-яё0-9]+|[^a-zа-яё0-9]+$/giu,'');
+    function closeWord(a,b){
+      if(a===b)return true;
+      if(!a||!b||a.length<5||b.length<5||Math.abs(a.length-b.length)>1)return false;
+      let diff=0;for(let i=0;i<Math.min(a.length,b.length);i++){if(a[i]!==b[i])diff++;if(diff>1)return false;}
+      return diff+Math.abs(a.length-b.length)<=1;
+    }
+    function legacyTrim(previous,current){
+      const left=legacyNormalize(previous).split(/\s+/u).filter(Boolean).map(legacyWord);
+      const rightRaw=legacyNormalize(current).split(/\s+/u).filter(Boolean),right=rightRaw.map(legacyWord);
+      for(let n=Math.min(22,left.length,right.length);n>=3;n--){
+        let matches=0;for(let i=0;i<n;i++)if(closeWord(left[left.length-n+i],right[i]))matches++;
+        const threshold=n>=8?.72:n>=5?.8:1;
+        if(matches/n>=threshold)return {text:rightRaw.slice(n).join(' '),removed:n};
+      }
+      return {text:rightRaw.join(' '),removed:0};
+    }
+    let history='',removed=0;const assembled=[];
+    const byStart=new Map(baseline.progress.map(p=>[p.startSeconds,p]));
+    const seamDiagnostics=rows.map(row=>{
+      const legacy=legacyTrim(history,row.rawText);
+      if(legacy.text)history=legacyNormalize(history+' '+legacy.text).split(/\s+/u).slice(-42).join(' ');
+      assembled.push(legacy.text);removed+=legacy.removed;
+      const old=byStart.get(row.start/16000);
+      return {startSeconds:row.start/16000,rawWords:words(row.rawText).length,liveRemoved:row.trimmedWords,legacyRemoved:legacy.removed,hasHistoricalProgress:!!old,historicalWords:words(old?.partialText||'').length,matchesHistoricalAfterLegacy:old?legacyNormalize(old.partialText)===legacyNormalize(legacy.text):null};
+    });
+    const diagnostics={rawUnmerged:score(rows.map(r=>r.rawText).join(' '),liveSeconds),legacyAssemblyOnLiveDecodes:score(legacyNormalize(assembled.join(' ')),liveSeconds),legacyWordsRemoved:removed,comparedWindows:seamDiagnostics.filter(r=>r.hasHistoricalProgress).length,matchingHistoricalWindows:seamDiagnostics.filter(r=>r.matchesHistoricalAfterLegacy===true).length,seams:seamDiagnostics};
     return {config,pcmSha256,referenceWords:words(reference).length,durationSeconds:audio.length/16000,
-      preparationSeconds:preparation.seconds,baseline:before,live:after,
+      preparationSeconds:preparation.seconds,baseline:before,live:after,diagnostics,
       windows:rows.map(r=>({start:r.start/16000,end:r.end/16000,seconds:r.seconds,trimmedWords:r.trimmedWords,needsReview:r.boundaryReview})),
       qualityRegression:after.wer>before.wer||after.cer>before.cer,
       scope:'24 concatenated public read-speech clips with 250 ms silence; no natural meetings, overlapping speakers or guaranteed speaker identities. One warm-cache comparison. CER includes normalized spaces.'};
