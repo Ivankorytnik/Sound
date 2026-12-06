@@ -1,0 +1,272 @@
+{
+  "candidate": "73c398af0c422094bf96bb0ec91655c2f406e091",
+  "config": {
+    "modelId": "onnx-community/whisper-base",
+    "preferredDevice": "wasm",
+    "language": "russian",
+    "quality": "accurate",
+    "chunkSeconds": 27,
+    "overlapSeconds": 4,
+    "useVad": true,
+    "vadThreshold": 0.0035,
+    "detailedTimestamps": true,
+    "cleanup": "standard"
+  },
+  "pcmSha256": "4210299df8db9e927107581554716e5250cec8fa5737c4b34a2dbd43f7948f84",
+  "windows": [
+    {
+      "start": 0,
+      "end": 27,
+      "reason": "no-match",
+      "trimmed": 0,
+      "rawWords": 53
+    },
+    {
+      "start": 23,
+      "end": 50,
+      "reason": "whole-utterance",
+      "trimmed": 0,
+      "rawWords": 7
+    },
+    {
+      "start": 46,
+      "end": 73,
+      "reason": "no-match",
+      "trimmed": 0,
+      "rawWords": 50
+    },
+    {
+      "start": 69,
+      "end": 96,
+      "reason": "protected-disagreement",
+      "trimmed": 0,
+      "rawWords": 33
+    },
+    {
+      "start": 92,
+      "end": 119,
+      "reason": "no-match",
+      "trimmed": 0,
+      "rawWords": 32
+    },
+    {
+      "start": 115,
+      "end": 142,
+      "reason": "no-match",
+      "trimmed": 0,
+      "rawWords": 38
+    },
+    {
+      "start": 138,
+      "end": 165,
+      "reason": "no-match",
+      "trimmed": 0,
+      "rawWords": 38
+    },
+    {
+      "start": 161,
+      "end": 188,
+      "reason": "no-match",
+      "trimmed": 0,
+      "rawWords": 39
+    },
+    {
+      "start": 184,
+      "end": 211,
+      "reason": "no-match",
+      "trimmed": 0,
+      "rawWords": 39
+    },
+    {
+      "start": 207,
+      "end": 234,
+      "reason": "no-match",
+      "trimmed": 0,
+      "rawWords": 50
+    },
+    {
+      "start": 230,
+      "end": 256.43,
+      "reason": "accepted",
+      "trimmed": 9,
+      "rawWords": 38
+    }
+  ],
+  "baseline": {
+    "wer": 0.44902912621359226,
+    "cer": 0.23970290344361916,
+    "recognizedWords": 407,
+    "seconds": 76.72660000000002,
+    "rtf": 0.2992107007760403
+  },
+  "historicalGate": {
+    "wer": 0.42961165048543687,
+    "cer": 0.2265361242403781
+  },
+  "target": {
+    "from": 27.44,
+    "to": 41.3,
+    "referenceWords": 22,
+    "originalRawCoverage": {
+      "minEdits": 21,
+      "exact": 0,
+      "words": 7
+    },
+    "originalAssembledCoverage": {
+      "minEdits": 19,
+      "exact": 0,
+      "words": 57
+    }
+  },
+  "candidates": [
+    {
+      "name": "unique-suffix-diagnostic",
+      "scope": "Sensitivity only: no overlap, original seven words excluded from assembled trial; not a safe candidate",
+      "intervals": [
+        [
+          27,
+          50
+        ]
+      ],
+      "metrics": {
+        "wer": 0.3859223300970874,
+        "cer": 0.18298446995273465,
+        "recognizedWords": 430,
+        "seconds": 82.53500000000001,
+        "rtf": 0.32186171664781815
+      },
+      "extraInferenceSeconds": 5.8083999999999945,
+      "historicalThresholdsMet": true,
+      "localRawCoverage": {
+        "minEdits": 0,
+        "exact": 1,
+        "words": 38
+      },
+      "localAssembledCoverage": {
+        "minEdits": 0,
+        "exact": 1,
+        "words": 80
+      },
+      "affectedWindows": [
+        {
+          "start": 27,
+          "end": 50,
+          "reason": "no-match",
+          "trimmed": 0,
+          "review": false,
+          "words": 38,
+          "rawWords": 38,
+          "precision": "segment"
+        },
+        {
+          "start": 46,
+          "end": 73,
+          "reason": "accepted",
+          "trimmed": 8,
+          "review": true,
+          "words": 42,
+          "rawWords": 50,
+          "precision": "segment"
+        }
+      ],
+      "decodes": [
+        {
+          "start": 27,
+          "end": 50,
+          "words": 38,
+          "skipped": 0,
+          "retried": 0,
+          "seconds": 5.8083999999999945
+        }
+      ]
+    },
+    {
+      "name": "bounded-split-overlap",
+      "scope": "Full original PCM coverage with two bounded windows and unchanged merge guards",
+      "intervals": [
+        [
+          23,
+          38.5
+        ],
+        [
+          34.5,
+          50
+        ]
+      ],
+      "metrics": {
+        "wer": 0.41019417475728154,
+        "cer": 0.20391627278865632,
+        "recognizedWords": 429,
+        "seconds": 85.09650000000005,
+        "rtf": 0.3318507974885936
+      },
+      "extraInferenceSeconds": 8.369900000000023,
+      "historicalThresholdsMet": true,
+      "localRawCoverage": {
+        "minEdits": 10,
+        "exact": 0,
+        "words": 37
+      },
+      "localAssembledCoverage": {
+        "minEdits": 10,
+        "exact": 0,
+        "words": 79
+      },
+      "affectedWindows": [
+        {
+          "start": 23,
+          "end": 38.5,
+          "reason": "whole-utterance",
+          "trimmed": 0,
+          "review": true,
+          "words": 7,
+          "rawWords": 7,
+          "precision": "segment"
+        },
+        {
+          "start": 34.5,
+          "end": 50,
+          "reason": "no-match",
+          "trimmed": 0,
+          "review": false,
+          "words": 30,
+          "rawWords": 30,
+          "precision": "segment"
+        },
+        {
+          "start": 46,
+          "end": 73,
+          "reason": "accepted",
+          "trimmed": 8,
+          "review": true,
+          "words": 42,
+          "rawWords": 50,
+          "precision": "segment"
+        }
+      ],
+      "decodes": [
+        {
+          "start": 23,
+          "end": 38.5,
+          "words": 7,
+          "skipped": 0,
+          "retried": 0,
+          "seconds": 3.3443000000000174
+        },
+        {
+          "start": 34.5,
+          "end": 50,
+          "words": 30,
+          "skipped": 0,
+          "retried": 0,
+          "seconds": 5.025600000000006
+        }
+      ]
+    }
+  ],
+  "scope": "Targeted observed-third ablation only; historical gate metrics are prior verified values. No corpus tuning claim, no product acceptance, no fourth inference.",
+  "externalNetwork": {
+    "requests": 28,
+    "uploads": 0
+  }
+}
