@@ -23,7 +23,7 @@ try{
   await page.goto(url+'/?offline=0');
   const metrics=await page.evaluate(async({samples})=>{
     const {nextWindow,mergeWindow,mergeHistory,guardedSeam,normalize}=await import('./live-transcription-core.mjs');
-    const {compareCrop,unanimousEarlier,summarizeMismatch}=await import('./tools/guarded-conflict-probe-core.mjs');
+    const {compareCrop,unanimousEarlier,summarizeMismatch,compareReferenceClips,compareCriticalTokens}=await import('./tools/guarded-conflict-probe-core.mjs');
     const config={modelId:'onnx-community/whisper-base',preferredDevice:'wasm',language:'russian',
       quality:'accurate',chunkSeconds:27,overlapSeconds:4,useVad:true,vadThreshold:.0035,detailedTimestamps:true,cleanup:'standard'};
     const ctx=new AudioContext(),clips=[];
@@ -39,8 +39,8 @@ try{
     }finally{await ctx.close();}
     const audio=new Float32Array(clips.reduce((n,a)=>n+a.length,0)+4000*(clips.length-1));
     let offset=0;
-    for(const clip of clips){audio.set(clip,offset);offset+=clip.length+4000;}
-    const reference=samples.map(s=>s.reference).join(' ');
+    const referenceClips=[];
+    for(let i=0;i<clips.length;i++){const clip=clips[i];audio.set(clip,offset);referenceClips.push({from:offset/16000,to:(offset+clip.length)/16000,text:samples[i].reference});offset+=clip.length+4000;}
     const pcmSha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',audio.buffer))).map(v=>v.toString(16).padStart(2,'0')).join('');
     function run(worker,pcm,live=false,prepareOnly=false){
       return new Promise((resolve,reject)=>{
@@ -96,9 +96,9 @@ try{
             const probe=await run(worker,audio.subarray(a,b),true);probeSeconds+=probe.seconds;
             const chunks=probe.output.chunks.map(c=>({...c,timestamp:c.timestamp.map(t=>t+a/16000)}));
             const evidence=compareCrop(chunks,left,right,from,to);
-            crops.push({contextSeconds,cropStart:a/16000,cropEnd:b/16000,seconds:probe.seconds,...evidence});
+            crops.push({contextSeconds,cropStart:a/16000,cropEnd:b/16000,seconds:probe.seconds,...evidence,criticalTokens:compareCriticalTokens(chunks,left,right,from,to)});
           }
-          conflicts.push({startSeconds:from,sharedEnd:to,candidateWords:n,mismatch:summarizeMismatch(left,right),crops,earlierVariantSupported:unanimousEarlier(crops)});
+          conflicts.push({startSeconds:from,sharedEnd:to,candidateWords:n,mismatch:summarizeMismatch(left,right),referenceClips:compareReferenceClips(referenceClips,left,right,from,to),crops,earlierVariantSupported:unanimousEarlier(crops)});
         }
         rows.push(row);
         session={...session,nextStart:w.nextStart,coveredEnd:w.end};

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {evidence,compareCrop,unanimousEarlier,summarizeMismatch} from './guarded-conflict-probe-core.mjs';
+import {evidence,compareCrop,unanimousEarlier,summarizeMismatch,compareReferenceClips,compareCriticalTokens} from './guarded-conflict-probe-core.mjs';
 const left='согласовали -125000 рублей',right='согласовали 125000 рублей';
 const crop=(text,timestamp=[23,27],contextSeconds=3)=>({...compareCrop([{text,timestamp}],left,right,23,27),contextSeconds});
 test('Preserve the sign of a numeric alternative',()=>{
@@ -29,4 +29,30 @@ test('Invalid timestamps and symbolic mismatch are not hidden',()=>{
   assert.equal(evidence([{text:left,timestamp:[NaN,27]}],left,23,27).valid,false);
   assert.deepEqual(summarizeMismatch(left,right),{different:1,symbolic:1,capitalized:0,other:0});
   assert.equal(summarizeMismatch('Иван подтвердил','Пётр подтвердил').capitalized,1);
+});
+
+test('Reference comparison uses only complete clips intersecting shared interval and preserves sign',()=>{
+  const clips=[{from:0,to:10,text:right},{from:10,to:30,text:left},{from:30,to:40,text:right}];
+  const r=compareReferenceClips(clips,left,right,23,27);
+  assert.equal(r.clipCount,1);assert.equal(r.left.exactOccurrences,1);
+  assert.equal(r.right.exactOccurrences,0);assert.equal(r.left.minTokenEditDistance,0);
+  assert.equal(r.right.minTokenEditDistance,1);
+  assert.equal(r.differences[0].sameNonemptyDigitSequence,true);
+  assert.equal(r.differences[0].leftShape.sign,true);assert.equal(r.differences[0].rightShape.sign,false);
+  assert.equal(r.differences[0].leftTokenOccurrences,1);assert.equal(r.differences[0].rightTokenOccurrences,0);
+  assert.ok(!JSON.stringify(r).includes('125000'));
+});
+test('Both variants in the same full clip are reported without selection',()=>{
+  const r=compareReferenceClips([{from:20,to:30,text:left+' '+right}],left,right,23,27);
+  assert.equal(r.left.exactOccurrences,1);assert.equal(r.right.exactOccurrences,1);
+});
+test('No intersecting clip is not evidence; empty and invalid inputs stay explicit',()=>{
+  const r=compareReferenceClips([{from:0,to:20,text:left}],left,right,23,27);
+  assert.equal(r.clipCount,0);assert.equal(r.left.minTokenEditDistance,null);
+  assert.throws(()=>compareReferenceClips([],left,right,27,23));
+  assert.throws(()=>compareReferenceClips([{from:0,to:NaN,text:left}],left,right,23,27));
+});
+test('Critical token localization does not require the entire five-word phrase',()=>{
+  const r=compareCriticalTokens([{text:'итого -125000',timestamp:[24,25]}],left,right,23,27);
+  assert.equal(r.length,1);assert.equal(r[0].left.within,1);assert.equal(r[0].right.context,0);
 });
