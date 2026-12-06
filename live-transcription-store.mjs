@@ -22,11 +22,11 @@ export async function listSessions(db){
   return request(db.transaction("sessions").objectStore("sessions").getAll());
 }
 export async function createSession(db,session){
-  const tx=db.transaction("sessions","readwrite"),end=done(tx);
+  const tx=db.transaction("sessions","readwrite",{durability:"strict"}),end=done(tx);
   tx.objectStore("sessions").add(session); await end;return session;
 }
 export async function updateSession(db,id,change){
-  const tx=db.transaction("sessions","readwrite"),end=done(tx),s=tx.objectStore("sessions");
+  const tx=db.transaction("sessions","readwrite",{durability:"strict"}),end=done(tx),s=tx.objectStore("sessions");
   try{
     const old=await request(s.get(id));
     if(!old)throw new Error("Session not found");
@@ -37,7 +37,7 @@ export async function updateSession(db,id,change){
 export async function appendBlock(db,id,start,samples){
   if(!(samples instanceof Float32Array)||!samples.length||samples.length>16000||
      samples.some(x=>!Number.isFinite(x))) throw new Error("Invalid PCM block");
-  const tx=db.transaction(["sessions","blocks"],"readwrite"),end=done(tx);
+  const tx=db.transaction(["sessions","blocks"],"readwrite",{durability:"strict"}),end=done(tx);
   try{
     const ss=tx.objectStore("sessions"),old=await request(ss.get(id));
     if(!old||old.captureEnded||old.capturedSamples!==start)throw new Error("PCM checkpoint gap");
@@ -65,7 +65,7 @@ export async function listResults(db,id){
   return request(db.transaction("results").objectStore("results").getAll(range(id)));
 }
 export async function commitResult(db,id,window,result){
-  const tx=db.transaction(["sessions","results"],"readwrite"),end=done(tx);
+  const tx=db.transaction(["sessions","results"],"readwrite",{durability:"strict"}),end=done(tx);
   try{
     const ss=tx.objectStore("sessions"),old=await request(ss.get(id)),expected=old&&nextWindow(old);
     if(!expected||expected.start!==window.start||expected.end!==window.end)throw new Error("Result checkpoint mismatch");
@@ -75,7 +75,7 @@ export async function commitResult(db,id,window,result){
   }catch(e){try{tx.abort();}catch{}await end.catch(()=>{});throw e;}
 }
 export async function deleteSession(db,id){
-  const tx=db.transaction(["sessions","blocks","results"],"readwrite"),end=done(tx);
+  const tx=db.transaction(["sessions","blocks","results"],"readwrite",{durability:"strict"}),end=done(tx);
   tx.objectStore("sessions").delete(id);
   for(const name of ["blocks","results"])tx.objectStore(name).delete(range(id));
   await end;
@@ -96,4 +96,15 @@ export async function exportWav(db,id){
     };
   });
   return new Blob(parts,{type:"audio/wav"});
+}
+
+export async function checkpointAudio(db,id,start,length){
+  const tx=db.transaction("sessions","readwrite",{durability:"strict"}),end=done(tx),ss=tx.objectStore("sessions");
+  try{
+    const old=await request(ss.get(id));
+    if(!old||old.captureEnded||old.capturedSamples!==start||!Number.isSafeInteger(length)||length<1||
+      length>16000||start+length>16000*90*60)throw new Error("PCM checkpoint gap/limit");
+    const updated={...old,capturedSamples:start+length,updatedAt:Date.now()};
+    ss.put(updated);await end;return updated;
+  }catch(e){try{tx.abort();}catch{}await end.catch(()=>{});throw e;}
 }
