@@ -1,0 +1,122 @@
+// Compare the real pre-live worker with the current live windows on identical PCM.
+import {chromium} from 'playwright';
+import {serve,root} from './test-server.mjs';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+const historical='ae5a8ee11f9ba80e325278e00572b30ae2314775';
+const git=(cwd)=>execFileSync('git',['-C',cwd,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const candidate=git(root);
+if(git(root+'/test-results/historical')!==historical)throw new Error('Historical checkout mismatch');
+const sha=x=>createHash('sha256').update(x).digest('hex');
+const manifestPath='test-results/fleurs-ru-expanded/manifest.json';
+const manifestBytes=await readFile(root+'/'+manifestPath),manifest=JSON.parse(manifestBytes);
+if(manifest.revision!=='70bb2e84b976b7e960aa89f1c648e09c59f894dd'||manifest.samples.length!==24)throw new Error('Expanded corpus mismatch');
+for(const item of manifest.samples){
+  if(!/^test-results\/fleurs-ru-expanded\/[0-9]+\.wav$/.test(item.file)||sha(await readFile(root+'/'+item.file))!==item.sha256||sha(item.reference)!==item.referenceSha256)throw new Error('Corpus checksum mismatch');
+}
+const {server,url}=await serve({port:8775});
+let browser;
+const external=[];
+try{
+  browser=await chromium.launch({headless:true});
+  const context=await browser.newContext({serviceWorkers:'block'}),page=await context.newPage();
+  context.on('request',r=>{const target=new URL(r.url());if(['http:','https:'].includes(target.protocol)&&target.origin!==url)external.push({host:target.host,method:r.method(),body:!!r.postDataBuffer()});});
+  await page.goto(url+'/?offline=0');
+  const metrics=await page.evaluate(async({samples})=>{
+    const {nextWindow,mergeWindow}=await import('./live-transcription-core.mjs');
+    const config={modelId:'onnx-community/whisper-base',preferredDevice:'wasm',language:'russian',
+      quality:'accurate',chunkSeconds:27,overlapSeconds:4,useVad:true,vadThreshold:.0035,detailedTimestamps:true,cleanup:'standard'};
+    const ctx=new AudioContext(),clips=[];
+    try{
+      for(const sample of samples){
+        const response=await fetch('./'+sample.file);
+        if(!response.ok)throw new Error('Corpus audio unavailable');
+        const decoded=await ctx.decodeAudioData(await response.arrayBuffer());
+        const offline=new OfflineAudioContext(1,Math.ceil(decoded.duration*16000),16000);
+        const source=offline.createBufferSource();source.buffer=decoded;source.connect(offline.destination);source.start();
+        clips.push((await offline.startRendering()).getChannelData(0));
+      }
+    }finally{await ctx.close();}
+    const audio=new Float32Array(clips.reduce((n,a)=>n+a.length,0)+4000*(clips.length-1));
+    let offset=0;
+    for(const clip of clips){audio.set(clip,offset);offset+=clip.length+4000;}
+    const reference=samples.map(s=>s.reference).join(' ');
+    const pcmSha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',audio.buffer))).map(v=>v.toString(16).padStart(2,'0')).join('');
+    function run(worker,pcm,live=false,prepareOnly=false){
+      return new Promise((resolve,reject)=>{
+        const jobId=crypto.randomUUID(),start=performance.now();
+        const timer=setTimeout(()=>reject(new Error('Real ASR inference timeout')),20*60*1000);
+        const finish=(fn,value)=>{clearTimeout(timer);fn(value);};
+        worker.onmessage=({data})=>{
+          if(data.jobId!==jobId)return;
+          if(data.type==='error')finish(reject,new Error(data.message));
+          if(data.type==='result'){
+            const output=data.output;
+            if(!prepareOnly){
+              const silent=output?.meta?.totalChunks>0&&output.meta.skipped===output.meta.totalChunks&&!output.text.trim();
+              if(!silent&&(output?.meta?.modelId!==config.modelId||output?.meta?.device!==config.preferredDevice)){
+                finish(reject,new Error('Actual model/backend differs from the requested config'));return;
+              }
+            }
+            finish(resolve,{output,seconds:(performance.now()-start)/1000});
+          }
+        };
+        worker.onerror=e=>finish(reject,new Error(e.message||'ASR worker error'));
+        worker.onmessageerror=()=>finish(reject,new Error('ASR message error'));
+        const copy=pcm.slice();
+        worker.postMessage({type:'transcribe',jobId,live,prepareOnly,...config,audioBuffer:copy.buffer},[copy.buffer]);
+      });
+    }
+    // Warm shared browser weight cache, then use fresh workers for the two modes.
+    const warm=new Worker('./transcription-worker.js',{type:'module'});
+    let preparation;
+    try{preparation=await run(warm,new Float32Array(1),true,true);}finally{warm.terminate();}
+    const oldWorker=new Worker('./test-results/historical/transcription-worker.js',{type:'module'});
+    let baseline;
+    try{baseline=await run(oldWorker,audio);}finally{oldWorker.terminate();}
+    const liveWorker=new Worker('./transcription-worker.js',{type:'module'});
+    const rows=[];
+    let session={profile:{chunk:config.chunkSeconds,overlap:config.overlapSeconds},nextStart:0,coveredEnd:0,capturedSamples:audio.length,captureEnded:true},w,liveSeconds=0;
+    try{
+      while((w=nextWindow(session))){
+        const r=await run(liveWorker,audio.subarray(w.start,w.end),true);
+        liveSeconds+=r.seconds;
+        const row=mergeWindow(rows.at(-1),{...w,text:r.output.text,precision:'segment',
+          chunks:r.output.chunks.map(c=>({...c,timestamp:c.timestamp.map(t=>t+w.start/16000)}))});
+        rows.push({...row,seconds:r.seconds,meta:r.output.meta});
+        session={...session,nextStart:w.nextStart,coveredEnd:w.end};
+      }
+    }finally{liveWorker.terminate();}
+    if(session.coveredEnd!==audio.length||!rows.some(r=>r.meta.totalChunks>r.meta.skipped))throw new Error('Incomplete live inference');
+    if(baseline.output.meta.modelId!==config.modelId||baseline.output.meta.device!==config.preferredDevice)throw new Error('Historical model mismatch');
+    const clean=t=>t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,'').replace(/\s+/g,' ').trim();
+    const words=t=>clean(t).split(' ').filter(Boolean);
+    function rate(ref,hyp,characters=false){
+      const units=s=>characters?Array.from(clean(s)):words(s),a=units(ref),b=units(hyp);
+      let row=Array.from({length:b.length+1},(_,i)=>i);
+      for(let i=1;i<=a.length;i++){
+        const next=[i];
+        for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));
+        row=next;
+      }
+      return row[b.length]/a.length;
+    }
+    const score=(text,seconds)=>({wer:rate(reference,text),cer:rate(reference,text,true),recognizedWords:words(text).length,seconds,rtf:seconds/(audio.length/16000)});
+    const before=score(baseline.output.text,baseline.seconds),after=score(rows.map(r=>r.text).join(' '),liveSeconds);
+    return {config,pcmSha256,referenceWords:words(reference).length,durationSeconds:audio.length/16000,
+      preparationSeconds:preparation.seconds,baseline:before,live:after,
+      windows:rows.map(r=>({start:r.start/16000,end:r.end/16000,seconds:r.seconds,trimmedWords:r.trimmedWords,needsReview:r.boundaryReview})),
+      qualityRegression:after.wer>before.wer||after.cer>before.cer,
+      scope:'24 concatenated public read-speech clips with 250 ms silence; no natural meetings, overlapping speakers or guaranteed speaker identities. One warm-cache comparison. CER includes normalized spaces.'};
+  },{samples:manifest.samples});
+  const result={candidate,historical,manifestSha256:sha(manifestBytes),corpusRevision:manifest.revision,corpusLicense:manifest.license,
+    sourceHashes:manifest.samples.map(({file,sha256,referenceSha256,datasetLabel})=>({file,sha256,referenceSha256,datasetLabel})),
+    browser:browser.version(),node:process.version,platform:process.platform,arch:process.arch,...metrics,
+    externalNetwork:{requests:external.length,hosts:[...new Set(external.map(r=>r.host))],uploads:external.filter(r=>r.body||!['GET','HEAD'].includes(r.method)).length}};
+  await mkdir(root+'/test-results/metrics',{recursive:true});
+  await writeFile(root+'/test-results/metrics/historical-fleurs-expanded.json',JSON.stringify(result,null,2)+'\n');
+  console.log(JSON.stringify(result,null,2));
+  if(result.externalNetwork.uploads)process.exitCode=3;
+  else if(result.qualityRegression)process.exitCode=2;
+}finally{await browser?.close();server.close();}
