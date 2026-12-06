@@ -9,28 +9,6 @@ on:
 permissions:
   contents: read
 jobs:
-  freeze-fourth:
-    if: ${{ github.event.repository.private == false }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Freeze fourth control without inference
-        run: |
-          python -m py_compile tools/prepare-fleurs-fourth.py
-          python tools/prepare-fleurs-fourth.py
-      - name: Hashes only
-        uses: actions/upload-artifact@v4
-        with:
-          name: fourth-manifest-evidence
-          path: test-results/metrics/fourth-manifest-evidence.json
-          if-no-files-found: error
-          retention-days: 7
   probe-third:
     if: ${{ github.event.repository.private == false }}
     runs-on: ubuntu-24.04

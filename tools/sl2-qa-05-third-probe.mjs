@@ -45,7 +45,7 @@ try{
     const referenceClips=[];
     for(let i=0;i<clips.length;i++){const clip=clips[i];audio.set(clip,offset);referenceClips.push({from:offset/16000,to:(offset+clip.length)/16000,text:samples[i].reference});offset+=clip.length+4000;}
     const pcmSha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',audio.buffer))).map(v=>v.toString(16).padStart(2,'0')).join('');
-    function run(worker,pcm,live=false,prepareOnly=false){
+    function run(worker,pcm,live=false,prepareOnly=false,diagnosticNoVad=false){
       return new Promise((resolve,reject)=>{
         const jobId=crypto.randomUUID(),start=performance.now();
         const timer=setTimeout(()=>reject(new Error('Real ASR inference timeout')),20*60*1000);
@@ -69,7 +69,7 @@ try{
         worker.onerror=e=>finish(reject,new Error(e.message||'ASR worker error'));
         worker.onmessageerror=()=>finish(reject,new Error('ASR message error'));
         const copy=pcm.slice();
-        worker.postMessage({type:'transcribe',jobId,live,prepareOnly,...config,audioBuffer:copy.buffer},[copy.buffer]);
+        worker.postMessage({type:'transcribe',jobId,live,prepareOnly,...config,useVad:diagnosticNoVad?false:config.useVad,audioBuffer:copy.buffer},[copy.buffer]);
       });
     }
     if(pcmSha256!=='4210299df8db9e927107581554716e5250cec8fa5737c4b34a2dbd43f7948f84')throw new Error('Third PCM changed');
@@ -120,7 +120,17 @@ try{
             if(!pcm.length)throw Error('Empty diagnostic crop');
             const r=await run(probeWorker,pcm,true);probeSeconds+=r.seconds;
             const chunks=r.output.chunks.map(c=>({...c,timestamp:c.timestamp.map(t=>t+a)}));
-            crops.push({name,from:a,to:b,seconds:r.seconds,acoustic:acousticSummary(pcm),
+            const skipped=r.output?.meta?.totalChunks>0&&r.output.meta.skipped===r.output.meta.totalChunks;
+            let noVad=null;
+            if(skipped){
+              const verified=await run(probeWorker,pcm,true,false,true);probeSeconds+=verified.seconds;
+              const verifiedChunks=verified.output.chunks.map(c=>({...c,timestamp:c.timestamp.map(t=>t+a)}));
+              noVad={diagnosticOnly:true,seconds:verified.seconds,meta:verified.output.meta,
+                comparison:compareCrop(verifiedChunks,left,right,from,to),
+                segmentIntervals:verifiedChunks.map(c=>({timestamp:c.timestamp,words:normalize(c.text).split(/\s+/u).filter(Boolean).length})),
+                criticalTokens:compareCriticalTokens(verifiedChunks,left,right,from,to)};
+            }
+            crops.push({name,from:a,to:b,seconds:r.seconds,skipped,meta:r.output.meta,noVad,acoustic:acousticSummary(pcm),
               comparison:compareCrop(chunks,left,right,from,to),
               segmentIntervals:chunks.map(c=>({timestamp:c.timestamp,words:normalize(c.text).split(/\s+/u).filter(Boolean).length})),
               criticalTokens:compareCriticalTokens(chunks,left,right,from,to)});
