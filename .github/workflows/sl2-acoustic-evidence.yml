@@ -32,7 +32,12 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium
+          # srt has no published wheel; allow only the fixed verified source archive.
+          python -m pip install --only-binary=:all: setuptools==75.8.2 wheel==0.45.1
+          printf '%s\n' 'srt==3.5.3 --hash=sha256:4884315043a4f0740fd1f878ed6caa376ac06d70e135f306a6dc44632eed0cc0' > "$RUNNER_TEMP/sl2-srt-requirement.txt"
+          python -m pip install --require-hashes --no-deps --no-build-isolation --no-binary=srt -r "$RUNNER_TEMP/sl2-srt-requirement.txt"
           python -m pip install --only-binary=:all: vosk==0.3.45
+          python -c "from vosk import Model, KaldiRecognizer, SetLogLevel; import importlib.metadata as m; assert m.version('vosk') == '0.3.45' and m.version('srt') == '3.5.3'; print('Vosk and srt imports PASS')"
       - name: Reconstruct frozen third corpus
         run: python tools/prepare-fleurs-third.py
       - name: Reproduce seam hypotheses on exact PCM
