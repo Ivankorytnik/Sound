@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
 export const root=resolve(import.meta.dirname,'..');
 export async function serve({mock=false,port=8770,archiveBarrier=false}={}){
-  const control={fail:false,loads:[],inferenceDelay:0,holdArchiveCommit:false,archiveCommitBlocked:false};
+  const control={fail:false,loads:[],inferenceDelay:0,holdArchiveCommit:false,archiveCommitBlocked:false,staticFailures:new Map(),staticHits:[]};
   const server=createServer(async(req,res)=>{
     try{
       const url=new URL(req.url,'http://localhost');
@@ -23,6 +23,12 @@ export async function serve({mock=false,port=8770,archiveBarrier=false}={}){
           if(fail){postMessage({type:'failure',id:data.id,message:'Injected inference failure'});return;}
           postMessage({type:'response',id:data.id,output:{text:'Контрольный фрагмент успешно распознан.',chunks:[{text:'Контрольный фрагмент успешно распознан.',timestamp:[0,new Float32Array(data.audioBuffer).length/16000]}]}});
         };`);return;
+      }
+      const staticFailure=control.staticFailures.get(url.pathname+url.search)??control.staticFailures.get(url.pathname);
+      if(staticFailure){
+        control.staticHits.push(url.pathname+url.search);
+        if(staticFailure==='stall')return; // Client timeout closes this response.
+        res.writeHead(staticFailure);res.end();return;
       }
       const path=resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
       if(!path.startsWith(root))throw new Error('path');
