@@ -3,6 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const core = window.SpeechLiveCore;
   const ui = {
+    input: $('liveSource'), inputHint: $('liveSourceHint'), preview: $('livePreview'),
     prepare: $('livePrepare'), start: $('liveStart'), stop: $('liveStop'),
     status: $('liveStatus'), error: $('liveError'), state: $('liveState'),
     duration: $('liveDuration'), dropped: $('liveDropped'), video: $('liveVideo'),
@@ -27,6 +28,14 @@
     segments: [], channel: null,
   };
 
+  let pageGeneration = 0;
+  function showSource() {
+    const mic = ui.input.value === 'mic';
+    ui.preview.hidden = mic;
+    ui.inputHint.textContent = mic
+      ? 'Разреши доступ к микрофону и говори по-английски. Захват экрана не нужен.'
+      : 'Выбери вкладку Толка или видео и включи «Также передавать аудио вкладки».';
+  }
   function status(message, label) {
     ui.status.textContent = message;
     if (label) ui.state.textContent = label;
@@ -38,6 +47,7 @@
   function buttons() {
     ui.prepare.disabled = state.loading || state.active || state.ready;
     ui.start.disabled = !state.ready || state.active || state.starting || state.stopping;
+    ui.input.disabled = state.active || state.starting || state.stopping;
     ui.stop.disabled = !state.active;
     const hasText = state.segments.length > 0;
     ui.copy.disabled = ui.txt.disabled = ui.srt.disabled = !hasText;
@@ -272,23 +282,41 @@
   }
   async function start() {
     if (!state.ready || state.active || state.starting || state.stopping) return;
+    const mic = ui.input.value === 'mic';
+    const generation = pageGeneration;
     state.starting = true;
     buttons();
     error('');
     let stream;
     let context;
     try {
-      if (!navigator.mediaDevices?.getDisplayMedia) {
-        throw new Error('Браузер не поддерживает захват вкладки. Используй настольный Chrome или Edge.');
+      const devices = navigator.mediaDevices;
+      if (mic) {
+        if (!devices?.getUserMedia) {
+          throw new Error('Микрофон недоступен. Открой страницу по HTTPS в Chrome или Edge.');
+        }
+        stream = await devices.getUserMedia({
+          audio: { channelCount: { ideal: 1 }, echoCancellation: true, noiseSuppression: true },
+          video: false,
+        });
+      } else {
+        if (!devices?.getDisplayMedia) {
+          throw new Error('Браузер не поддерживает захват вкладки. Используй настольный Chrome или Edge.');
+        }
+        stream = await devices.getDisplayMedia({
+          video: { displaySurface: 'browser' },
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+          preferCurrentTab: false, selfBrowserSurface: 'exclude',
+          surfaceSwitching: 'exclude', systemAudio: 'include',
+        });
       }
-      stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { displaySurface: 'browser' },
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-        preferCurrentTab: false, selfBrowserSurface: 'exclude',
-        surfaceSwitching: 'exclude', systemAudio: 'include',
-      });
-      if (!stream.getAudioTracks().length) {
-        throw new Error('Нет аудиодорожки. Повтори и выбери вкладку Толка с опцией «Также передавать аудио».');
+      if (generation !== pageGeneration) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      if (!stream.getAudioTracks().some((track) => track.readyState === 'live')) {
+        throw new Error(mic ? 'Микрофон не передал звук. Проверь подключение и повтори запуск.'
+          : 'Нет аудиодорожки. Повтори и выбери вкладку Толка с опцией «Также передавать аудио».');
       }
       context = new AudioContext();
       const source = context.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
@@ -299,6 +327,14 @@
       processor.connect(sink);
       sink.connect(context.destination);
       await context.resume();
+      if (generation !== pageGeneration) {
+        stream.getTracks().forEach((track) => track.stop());
+        await context.close();
+        return;
+      }
+      if (!stream.getAudioTracks().some((track) => track.readyState === 'live')) {
+        throw new Error('Источник звука отключился во время подключения. Повтори запуск.');
+      }
 
       state.stream = stream;
       state.context = context;
@@ -332,19 +368,27 @@
       const current = state.session;
       for (const track of stream.getTracks()) {
         track.addEventListener('ended', () => {
-          if (state.active && current === state.session) void stop('Демонстрация вкладки закончена.');
+          if (state.active && current === state.session) void stop(mic ? 'Микрофон отключён.' : 'Демонстрация вкладки закончена.');
         }, { once: true });
       }
-      ui.video.srcObject = stream;
+      ui.video.srcObject = mic ? null : stream;
       state.timer = setInterval(updateClock, 500);
-      status('Звук вкладки подключён. Перевожу английскую речь фрагментами по 6 секунд.', 'ПЕРЕВОД');
+      status((mic ? 'Микрофон подключён.' : 'Звук вкладки подключён.') +
+        ' Перевожу английскую речь фрагментами по 6 секунд.', 'ПЕРЕВОД');
       buttons();
     } catch (e) {
       stream?.getTracks().forEach((track) => track.stop());
       if (state.active) await stop('Подключение отменено.');
       else {
         try { await context?.close(); } catch (_) { /* best effort */ }
-        showError(e.name === 'NotAllowedError' ? 'Браузер не получил разрешение на захват вкладки.' : e.message);
+        if (generation !== pageGeneration) return;
+        const micErrors = {
+          NotAllowedError: 'Нет доступа к микрофону. Разреши его в настройках сайта и повтори запуск.',
+          NotFoundError: 'Микрофон не найден. Подключи его и повтори запуск.',
+          NotReadableError: 'Не удалось включить микрофон. Проверь настройки звука или закрой программу, которая его заняла.',
+        };
+        showError(mic ? (micErrors[e.name] || e.message)
+          : (e.name === 'NotAllowedError' ? 'Браузер не получил разрешение на захват вкладки.' : e.message));
       }
     } finally {
       state.starting = false;
@@ -425,6 +469,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
   ui.prepare.addEventListener('click', prepare);
+  ui.input.addEventListener('change', showSource);
   ui.start.addEventListener('click', start);
   ui.stop.addEventListener('click', () => void stop());
   ui.copy.addEventListener('click', () => navigator.clipboard.writeText(transcript())
@@ -443,6 +488,7 @@
       'width=900,height=240,resizable=yes,scrollbars=yes');
   });
   window.addEventListener('pagehide', () => {
+    pageGeneration += 1;
     clearTimeout(state.prepareTimer);
     clearWatchdog();
     if (state.active) void stop();
@@ -472,5 +518,6 @@
     showError('Браузер выгрузил эту вкладку из-за нехватки памяти. Закрой лишние программы и вкладки, '
       + 'добавь сайт в исключения «Экономии памяти» Chrome и подготовь модели снова.');
   }
+  showSource();
   buttons();
 })();
