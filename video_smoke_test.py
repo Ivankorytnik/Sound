@@ -29,6 +29,8 @@ with sync_playwright() as p:
     assert page.locator("#liveModeBtn").count() == 1
     page.locator(".video-entry-link").click()
     page.wait_for_url("**/video.html")
+    assert page.locator(".sl-nav a").count() == 3
+    assert page.locator(".sl-nav a.video-back").is_visible()
     assert page.locator("#videoStartBtn").is_disabled()
     assert page.locator("#videoResult").is_hidden()
     page.locator("#videoFile").set_input_files({

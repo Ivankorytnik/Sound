@@ -21,9 +21,9 @@ try{
 
   await page.close();await context.setOffline(true);page=await context.newPage();await page.goto(url+'/?live=0');await page.waitForSelector('#liveProcessingMode');
   assert.equal(await page.locator('#liveProcessingMode').inputValue(),'legacy');
-  const keys=await page.evaluate(async()=>{const cache=await caches.open('speechlab-static-v5');return (await cache.keys()).map(r=>r.url);});
+  const keys=await page.evaluate(async()=>{const cache=await caches.open('speechlab-static-v6');return (await cache.keys()).map(r=>r.url);});
   assert.ok(keys.some(k=>k.endsWith('/live-transcription-store.mjs')));
-  assert.ok(keys.some(k=>k.includes('/ui-a.css?build=ui-a-20261217-01')));
+  assert.ok(keys.some(k=>k.includes('/ui-a.css?build=ui-a-20261217-02')));
   assert.ok(keys.some(k=>k.includes('/ui-a.js?build=ui-a-20261217-01')));
   assert.ok(keys.every(k=>!/(fixtures|test-results|\.wav|\.ogg|\.onnx)/.test(k)));
   await context.setOffline(false);await page.goto(url+'/?offline=0&live=0');assert.equal(await page.evaluate(()=>window.SpeechLabOfflineReady),false);await page.reload();await page.waitForSelector('#liveProcessingMode');
