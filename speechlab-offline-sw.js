@@ -1,6 +1,6 @@
 // Cache application/runtime code only. Meeting audio, transcripts, model weights,
 // arbitrary URLs and non-GET requests are never copied into this cache.
-const CACHE='speechlab-static-v5';
+const CACHE='speechlab-static-v6';
 const ASSETS=['index.html','ui-a.css','ui-a.js','app.js','app-core.js','compact.js','compact.css','folder-save.js',
   'meeting-analysis.js','meeting-ui.js','live-transcription.mjs','live-transcription-core.mjs',
   'live-transcription-store.mjs','live-transcription-archive.mjs','live-transcription-session-worker.mjs',
@@ -9,7 +9,7 @@ const ASSETS=['index.html','ui-a.css','ui-a.js','app.js','app-core.js','compact.
 // Match the build-qualified URLs used by index.html and the runtime loaders.
 const VERSIONS={
   'app.js':'ui-a-20261217-01',
-  'ui-a.css':'ui-a-20261217-01',
+  'ui-a.css':'ui-a-20261217-02',
   'ui-a.js':'ui-a-20261217-01',
   'app-core.js':'ui-a-20261217-01',
   'compact.js':'compact-20261111-01',

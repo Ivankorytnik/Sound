@@ -61,6 +61,9 @@ with sync_playwright() as p:
     assert page.locator('a[href="./live-translate.html"]').count() == 1
     page.locator('a[href="./live-translate.html"]').click()
     page.wait_for_url("**/live-translate.html")
+    assert page.locator(".sl-nav a").count() == 3
+    assert page.locator("#livePopout").evaluate("(el) => getComputedStyle(el).backgroundColor") == "rgb(255, 255, 255)"
+    assert page.locator("#liveStop").evaluate("(el) => getComputedStyle(el).color") == "rgb(104, 120, 139)"
     assert page.locator("#liveStart").is_disabled()
     page.locator("#livePrepare").click()
     page.wait_for_function("!document.querySelector('#liveStart').disabled", timeout=10000)

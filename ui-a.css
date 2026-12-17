@@ -132,3 +132,14 @@ body.sl-ui-a::before{display:none}
 .sl-ui-a .live-session-panel button:not(:disabled):hover,.sl-ui-a .result-actions button:not(:disabled):hover,.sl-ui-a .video-actions button:not(:disabled):hover{background:#edf3ff}
 .sl-ui-a .video-privacy{padding:10px 12px}
 .sl-ui-a .video-record-settings{font-size:13px}
+
+/* Make all navigation and translation controls readable in the light theme. */
+.sl-ui-a .sl-nav-icon {font-family:Arial,sans-serif;line-height:1;text-align:center}
+.sl-ui-a.sl-translate .live-toolbar button,
+.sl-ui-a.sl-translate #liveStop:disabled {background:#fff;color:#172131;border:1px solid #ccd5e2;font-weight:600;opacity:1}
+.sl-ui-a.sl-translate .live-toolbar button:not(:disabled):hover {background:#edf3ff;color:#164ac5;border-color:#b9cdfa}
+.sl-ui-a.sl-translate .live-toolbar button:disabled,
+.sl-ui-a.sl-translate .live-buttons button:disabled {background:#eef1f5;color:#68788b;border:1px solid #e1e6ee;opacity:1}
+.sl-ui-a.sl-translate #livePopout:not(:disabled) {color:#164ac5;border-color:#b9cdfa}
+.sl-ui-a.sl-video .video-options {grid-template-columns:1fr}
+.sl-ui-a .sl-choice-icon {font-family:Arial,sans-serif}
