@@ -23,6 +23,22 @@ const flattened = Float32Array.from(parts.flatMap(part=>Array.from(part)));
 assert.equal(flattened.length,expected.length,'Streaming conversion must not lose samples between blocks');
 for (let i=0;i<flattened.length;i+=223) near(flattened[i],expected[i],0.005);
 
+// Pick a real pause near the old 6 s boundary without waiting for more audio.
+const voice = new Float32Array(96000).fill(0.06);
+assert.equal(core.findSpeechCut(voice), voice.length);
+const shortDip = voice.slice();
+shortDip.fill(0, 85000, 86000);
+assert.equal(core.findSpeechCut(shortDip), voice.length, 'short dip is not a pause');
+const earlyPause = voice.slice();
+earlyPause.fill(0, 40000, 48000);
+assert.equal(core.findSpeechCut(earlyPause), voice.length, 'no early cut outside the search window');
+const latePause = voice.slice();
+latePause.fill(0.002, 83520, 88000);
+const cut = core.findSpeechCut(latePause);
+assert.ok(cut >= 83520 + 1280 && cut <= 88000 - 1280, 'keep at least 80 ms of pause on both sides');
+assert.equal(core.findSpeechCut(new Float32Array(96000)), 96000);
+assert.equal(core.findSpeechCut(new Float32Array(96000).fill(0.009)), 96000, 'quiet signal stays intact');
+
 assert.throws(()=>core.resampleMono(oneSecond,0),RangeError);
 assert.equal(core.clock(3661),'01:01:01');
 assert.equal(core.srtTime(0.128),'00:00:00,128');

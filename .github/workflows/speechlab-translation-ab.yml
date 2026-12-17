@@ -1,0 +1,53 @@
+name: Speech Lab real translation A-B
+on:
+  push:
+    branches: [feat/live-translate-phrase-boundaries-20261217]
+    paths: [.github/workflows/speechlab-translation-ab.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 36
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - name: Checkout current production baseline
+        uses: actions/checkout@v4
+        with:
+          ref: 96caaed1c520b2cb7cdf596fbee2abd70c7cb33b
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare isolated browser and synthetic fixture
+        run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps chromium
+          if ! command -v ffmpeg || ! ffmpeg -hide_banner -filters 2>/dev/null | grep -q flite; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          mkdir -p results
+          python candidate/tools/make-live-translation-ab.py fixture
+          cp fixture/manifest.json results/manifest.json
+          node candidate/tools/live-translation-boundaries-ab.cjs fixture | tee results/boundaries.json
+      - name: Run existing live translator
+        run: |
+          python -u candidate/tools/live-translation-model-ab.py --site baseline --fixture fixture --output results/baseline.json --profile .test-browser --channel chromium --allow-model-download
+      - name: Run phrase-boundary candidate
+        run: |
+          python -u candidate/tools/live-translation-model-ab.py --site candidate --fixture fixture --output results/candidate.json --profile .test-browser --channel chromium --allow-model-download
+      - name: Save synthetic test outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-translation-ab
+          path: results/
+          retention-days: 7
+          if-no-files-found: warn
