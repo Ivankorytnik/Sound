@@ -205,8 +205,37 @@
     }).join('\n\n') + (segments.some((item) => cleanText(item.ru)) ? '\n' : '');
   }
 
+  // At the existing latency limit, prefer a nearby pause over cutting speech.
+  // Search only captured samples. Leave silence on both sides of the cut.
+  function findSpeechCut(audio, sampleRate = 16000) {
+    const frame = Math.max(1, Math.round(0.02 * sampleRate));
+    const lookback = Math.round(1.5 * sampleRate);
+    const quietFrames = 8; // 160 ms
+    if (audio.length < lookback + frame) return audio.length;
+    const rms = (start) => {
+      let sum = 0;
+      for (let i = start; i < start + frame; i += 1) sum += audio[i] * audio[i];
+      return Math.sqrt(sum / frame);
+    };
+    let peak = 0;
+    for (let start = 0; start + frame <= audio.length; start += frame) {
+      peak = Math.max(peak, rms(start));
+    }
+    // With no useful loudness contrast, avoid breaking quiet speech early.
+    if (peak < 0.012) return audio.length;
+    const threshold = Math.min(0.006, peak * 0.12);
+    const low = audio.length - lookback;
+    let run = 0;
+    for (let start = audio.length - frame; start >= low; start -= frame) {
+      if (rms(start) > threshold) { run = 0; continue; }
+      run += 1;
+      if (run === quietFrames) return start + Math.floor(quietFrames * frame / 2);
+    }
+    return audio.length;
+  }
+
   const api = {
-    resampleMono, createStreamingResampler, clock, srtTime, cleanText, toSrt,
+    resampleMono, createStreamingResampler, findSpeechCut, clock, srtTime, cleanText, toSrt,
     stripAnnotations, isNonSpeech, splitSentences,
     isSoundDescription, isHallucinationPhrase, isRepetitionLoop, classifyTranscript, hasEnoughSpeech,
     isWeakVoice,

@@ -23,7 +23,7 @@
     stopPromise: null, drainResolve: null, resampler: null, worker: null,
     prepareTimer: null, watchdog: null,
     stream: null, context: null, source: null, processor: null, sink: null,
-    samples: [], length: 0, session: 0, index: 0, inFlight: false,
+    samples: [], length: 0, session: 0, index: 0, emittedSamples: 0, inFlight: false,
     queue: null, dropped: 0, filtered: 0, started: 0, elapsed: 0, timer: null,
     segments: [], channel: null,
   };
@@ -250,22 +250,20 @@
     }, [item.audio.buffer]);
     armWatchdog();
   }
-  function flush() {
+  function flush(preferPause = false) {
     if (!state.length) return;
     const audio = new Float32Array(state.length);
     let p = 0;
     for (const part of state.samples) { audio.set(part, p); p += part.length; }
-    // Timecodes follow the captured audio itself, not the wall clock: frames are exactly
-    // FRAME_SECONDS long, and the final partial frame ends where its samples end.
-    const start = state.index * FRAME_SECONDS;
-    const item = {
-      index: state.index, start,
-      end: start + audio.length / SAMPLE_RATE, audio,
-    };
-    state.index += 1;
-    state.samples = [];
-    state.length = 0;
-    dispatch(item);
+    const cut = preferPause ? core.findSpeechCut(audio, SAMPLE_RATE) : audio.length;
+    const start = state.emittedSamples / SAMPLE_RATE;
+    state.emittedSamples += cut;
+    const end = state.emittedSamples / SAMPLE_RATE;
+    const tail = cut < audio.length ? audio.slice(cut) : null;
+    // Keep the entire tail for the next chunk; transfer only samples before the cut.
+    state.samples = tail ? [tail] : [];
+    state.length = tail?.length || 0;
+    dispatch({ index: state.index++, start, end, audio: tail ? audio.slice(0, cut) : audio });
   }
   function collect(samples) {
     if (!state.active) return;
@@ -277,7 +275,7 @@
       state.samples.push(slice);
       state.length += slice.length;
       pos += count;
-      if (state.length >= FRAME_SECONDS * SAMPLE_RATE) flush();
+      if (state.length >= FRAME_SECONDS * SAMPLE_RATE) flush(true);
     }
   }
   async function start() {
@@ -354,6 +352,7 @@
       state.elapsed = 0;
       state.started = performance.now();
       state.index = 0;
+      state.emittedSamples = 0;
       state.inFlight = false;
       state.queue = null;
       state.dropped = 0;
@@ -374,7 +373,7 @@
       ui.video.srcObject = mic ? null : stream;
       state.timer = setInterval(updateClock, 500);
       status((mic ? 'Микрофон подключён.' : 'Звук вкладки подключён.') +
-        ' Перевожу английскую речь фрагментами по 6 секунд.', 'ПЕРЕВОД');
+        ' Перевожу английскую речь, по возможности разделяя её по паузам.', 'ПЕРЕВОД');
       buttons();
     } catch (e) {
       stream?.getTracks().forEach((track) => track.stop());

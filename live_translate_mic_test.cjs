@@ -15,6 +15,7 @@ test('microphone permission, audio to subtitle, stop and switch back', async () 
   }
   let micCalls = 0, tabCalls = 0, processor, track, inferCalls = 0;
   let deny = true;
+  const received = [];
   function makeStream() {
     track = { readyState: 'live', stop() { this.readyState = 'ended'; },
       addEventListener(_, fn) { this.end = fn; } };
@@ -47,7 +48,9 @@ test('microphone permission, audio to subtitle, stop and switch back', async () 
         if (data.type === 'init') queueMicrotask(() => this.onmessage({data: {type: 'ready'}}));
         if (data.type === 'infer') {
           inferCalls++;
-          assert.ok(new Float32Array(data.audioBuffer).some(x => x !== 0));
+          const pcm = new Float32Array(data.audioBuffer).slice();
+          assert.ok(pcm.some(x => x !== 0));
+          received.push({pcm, start: data.start, end: data.end});
           const {session, index, start, end} = data;
           queueMicrotask(() => this.onmessage({data: {type: 'segment', session, index, start, end,
             en: 'Hello', ru: 'Привет'}}));
@@ -79,14 +82,27 @@ test('microphone permission, audio to subtitle, stop and switch back', async () 
   assert.equal(el('liveVideo').srcObject,null);
   assert.equal(tabCalls,0);
   assert.match(el('liveStatus').textContent,/Микрофон подключён/);
-  processor.onaudioprocess({inputBuffer: {getChannelData: () => new Float32Array(96000).fill(.25)}});
+  const input = Float32Array.from({length: 128000}, (_, i) =>
+    i >= 83200 && i < 88000 ? 0.001 : 0.12 + (i % 79) * 0.001);
+  for (let cursor = 0; cursor < input.length; cursor += 4096) {
+    processor.onaudioprocess({inputBuffer: {getChannelData: () => input.slice(cursor, cursor + 4096)}});
+  }
   await Promise.resolve();
   assert.equal(inferCalls,1);
   assert.equal(el('liveRu').textContent,'Привет');
+  assert.ok(received[0].end > 5.2 && received[0].end < 5.5);
   el('liveStop').handlers.click();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(track.readyState,'ended');
   assert.equal(select.disabled,false);
+  assert.equal(received.length, 2);
+  assert.equal(received[1].start, received[0].end);
+  assert.equal(received[1].end, 8);
+  const restored = new Float32Array(received[0].pcm.length + received[1].pcm.length);
+  restored.set(received[0].pcm);
+  restored.set(received[1].pcm, received[0].pcm.length);
+  assert.deepEqual(restored, input, 'cut and stop keep every audio sample in order');
+
   await el('liveStart').handlers.click();
   track.end();
   await new Promise(resolve => setImmediate(resolve));
