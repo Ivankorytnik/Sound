@@ -38,3 +38,7 @@
 .video-live-entry p { margin:7px 0 0; color:var(--muted); line-height:1.5; font-size:13px; }
 .video-live-entry a { background:var(--cyan); color:#03212d; font-size:12px; font-weight:900; border-radius:10px; padding:14px 17px; text-decoration:none; white-space:nowrap; }
 .video-live-entry a:hover { filter:brightness(1.1); }
+
+.live-source-label { display:block; font-weight:800; margin:0 0 6px; color:var(--text); }
+.live-source { width:min(100%, 300px); padding:10px 12px; border:1px solid var(--line-strong); border-radius:10px; background:#102d3b; color:var(--text); font:inherit; }
+.live-preview[hidden] { display:none; }
