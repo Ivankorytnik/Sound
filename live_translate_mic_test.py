@@ -16,8 +16,9 @@ try:
     with sync_playwright() as p:
         executable = os.environ.get("CHROMIUM_PATH")
         browser = p.chromium.launch(executable_path=executable, args=[
+            "--no-sandbox",
             "--use-fake-device-for-media-stream",
-            "--use-file-for-fake-audio-capture=" + str(root / "fixtures/live-en-sample.wav"),
+            "--use-fake-ui-for-media-stream",
         ])
         context = browser.new_context(accept_downloads=True)
         page = context.new_page()
@@ -27,6 +28,7 @@ try:
           window.micCalls = 0;
           window.denyMic = true;
           window.inferCalls = 0;
+          window.nativeMicError = null;
           const devices = navigator.mediaDevices;
           const nativeMic = devices.getUserMedia.bind(devices);
           devices.getDisplayMedia = () => { throw Error('Unexpected display capture'); };
@@ -34,7 +36,8 @@ try:
             window.micCalls++;
             if (constraints.video !== false || !constraints.audio) throw Error('Expected audio only');
             if (window.denyMic) throw new DOMException('Denied', 'NotAllowedError');
-            const stream = await nativeMic(constraints);
+            let stream;
+            try { stream = await nativeMic(constraints); } catch (e) { window.nativeMicError = e.name + ": " + e.message; throw e; }
             window.testMic = stream.getAudioTracks()[0];
             return stream;
           };
@@ -70,8 +73,12 @@ try:
         assert page.locator("#liveSource").is_enabled()
         page.evaluate("denyMic = false")
         page.locator("#liveStart").click()
-        page.wait_for_function("!document.querySelector('#liveStop').disabled")
+        page.wait_for_function("!document.querySelector('#liveStop').disabled || !document.querySelector('#liveError').hidden", timeout=10000)
+        assert page.locator("#liveStop").is_enabled(), (page.locator("#liveError").text_content(), page.evaluate("nativeMicError"), errors)
         assert page.locator("#liveSource").is_disabled()
+        page.wait_for_function("document.querySelector('[data-status=capture] .sl-value').textContent === 'Подключён'")
+        assert page.locator('[data-status=capture] small').inner_text() == 'Микрофон'
+        assert page.locator('[data-status=translate] .sl-value').inner_text() == 'Перевод идёт' 
         assert page.evaluate("testMic.readyState === 'live' && !document.querySelector('#liveVideo').srcObject")
         page.wait_for_function("window.hasAudio && document.querySelector('#liveRu').textContent.includes('поставки')", timeout=15000)
         with page.expect_download() as downloaded:
@@ -82,7 +89,8 @@ try:
         page.wait_for_function("!document.querySelector('#liveSource').disabled")
         assert page.evaluate("testMic.readyState === 'ended'")
         page.locator("#liveStart").click()
-        page.wait_for_function("!document.querySelector('#liveStop').disabled")
+        page.wait_for_function("!document.querySelector('#liveStop').disabled || !document.querySelector('#liveError').hidden", timeout=10000)
+        assert page.locator("#liveStop").is_enabled(), (page.locator("#liveError").text_content(), page.evaluate("nativeMicError"), errors)
         page.evaluate("testMic.dispatchEvent(new Event('ended'))")
         page.wait_for_function("document.querySelector('#liveStatus').textContent === 'Микрофон отключён.'")
         assert page.evaluate("testMic.readyState === 'ended' && micCalls === 3")

@@ -12,6 +12,7 @@
     let recorder = null, chunks = [], bytes = 0, timer = null, elapsed = 0, started = 0;
     let file = null, fileInfo = null, saved = true, reason = '', hasAudio = false, processing = false;
     let generation = 0;
+    let uiError = false;
     const supported = !!(window.isSecureContext && navigator.mediaDevices?.getDisplayMedia && window.MediaRecorder);
     const active = () => ['picking', 'recording', 'paused', 'stopping'].includes(phase);
     const seconds = () => (elapsed + (phase === 'recording' ? performance.now() - started : 0)) / 1000;
@@ -46,6 +47,7 @@
       ui.Preview.pause(); ui.Preview.srcObject = null; ui.Preview.hidden = true;
     }
     function fail(error) {
+      uiError = true;
       generation += 1;
       cleanup();
       phase = file ? 'done' : 'idle';
@@ -114,7 +116,7 @@
     async function start() {
       if (!supported || active() || processing) return;
       if (file && !saved && !window.confirm('Предыдущая запись ещё не скачана. Заменить её новой записью?')) return;
-      phase = 'picking'; reason = ''; const token = ++generation;
+      phase = 'picking'; reason = ''; uiError = false; const token = ++generation;
       ui.Note.textContent = hint;
       onActive(true); update();
       try {
@@ -213,6 +215,12 @@
     if (!supported) ui.Note.textContent = 'Запись экрана недоступна. Открой страницу по HTTPS в настольном Chrome или Edge либо загрузи готовое видео.';
     update(); devices();
     return {
+      snapshot() {
+        const video = display?.getVideoTracks().some(t=>t.readyState==='live') || false;
+        const sound = display?.getAudioTracks().some(t=>t.readyState==='live' && !t.muted) || false;
+        const microphone = mic?.getAudioTracks().some(t=>t.readyState==='live' && !t.muted) || false;
+        return { phase, video, sound, microphone, wantSound:ui.Sound.checked, wantMic:ui.Mic.checked, error:uiError, hasFile:!!file, time:ui.Timer.textContent };
+      },
       setBusy(value) { processing = value; update(); },
       markSaved(value) { if (value === file) saved = true; },
       restore() { if (file && file.size <= 300 * 1024 * 1024) onFile(file, fileInfo); },

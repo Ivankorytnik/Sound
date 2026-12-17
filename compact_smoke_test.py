@@ -27,7 +27,7 @@ with sync_playwright() as p:
  rect=page.locator('.output-panel').bounding_box();page.click('#advancedSettings summary');assert page.locator('.output-panel').bounding_box()==rect
  page.fill('#speakerName1','Проверка');page.uncheck('#speakerLabelsToggle');assert page.locator('#speakerConfig').is_hidden();page.check('#speakerLabelsToggle');assert page.input_value('#speakerName1')=='Проверка'
  page.click('#advancedSettings summary')
- page.uncheck('#dictaphoneAutoTranscribeToggle');page.click('#startDictaphoneBtn');page.wait_for_selector('#stopDictaphoneBtn',state='visible');page.wait_for_timeout(1100);page.click('#stopDictaphoneBtn');page.wait_for_selector('#audioPreview',state='visible');assert page.locator('#transcribeBtn').is_enabled()
+ page.uncheck('#dictaphoneAutoTranscribeToggle');page.click('#startDictaphoneBtn');page.wait_for_selector('#stopDictaphoneBtn',state='visible');page.wait_for_function("document.querySelector('[data-status=record] .sl-value').textContent === 'Идёт запись'");assert page.locator('.sl-nav a[href="./video.html"]').get_attribute('aria-disabled')=='true';page.wait_for_timeout(1100);page.click('#stopDictaphoneBtn');page.wait_for_selector('#audioPreview',state='visible');assert page.locator('#transcribeBtn').is_enabled();page.wait_for_function("document.querySelector('[data-status=record] .sl-value').textContent === 'Завершена'")
  with page.expect_download() as d: page.click('#downloadAudioBtn')
  assert d.value.suggested_filename
  page.click('#removeFileBtn');assert page.locator('#transcribeBtn').is_disabled()

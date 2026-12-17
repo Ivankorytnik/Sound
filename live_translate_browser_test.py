@@ -69,6 +69,10 @@ with sync_playwright() as p:
     page.locator("#liveStart").click()
     page.wait_for_function("!document.querySelector('#liveStop').disabled", timeout=10000)
     assert page.locator("#liveStop").is_enabled()
+    page.wait_for_function("document.querySelector('[data-status=translate] .sl-value').textContent === 'Перевод идёт'")
+    assert page.locator('[data-status=record] .sl-value').inner_text() == 'Не ведётся'
+    assert page.locator('[data-status=record] small').inner_text() == 'Медиа не сохраняются'
+    assert page.locator('.sl-nav a[href="./"]').get_attribute('aria-disabled') == 'true' 
     page.wait_for_function("document.querySelector('#liveLog').children.length > 0", timeout=15000)
     assert "Мы обсуждаем поставки" in page.locator("#liveRu").inner_text()
     assert page.locator("#liveTxt").is_enabled()

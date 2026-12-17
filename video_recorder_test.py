@@ -75,6 +75,7 @@ def start(page, mode='sound', mic=False):
     page.locator('#videoRecordMic').set_checked(mic)
     page.click('#videoRecordStart')
     page.wait_for_function("document.querySelector('#videoRecordStatus').textContent.includes('Идёт запись')")
+    page.wait_for_function("document.querySelector('[data-status=record] .sl-value').textContent === 'Идёт запись'")
 
 def stop(page):
     page.click('#videoRecordStop')
@@ -104,6 +105,7 @@ try:
         page.screenshot(path=str(ROOT / 'screenshots' / 'video-record-active.png'), full_page=True)
         page.wait_for_timeout(1300)
         page.click('#videoRecordPause')
+        page.wait_for_function("document.querySelector('[data-status=record] .sl-value').textContent === 'Пауза'")
         timer = page.locator('#videoRecordTimer').inner_text()
         page.wait_for_timeout(1200)
         assert page.locator('#videoRecordTimer').inner_text() == timer, 'Pause is excluded from timer'
@@ -139,6 +141,7 @@ try:
         assert page.locator('#videoDownloadVideo').is_enabled(), 'Return to record restores the completed file'
         # Silent recording and ended event in pause must finalize a playable video without ASR.
         start(page, 'silent')
+        page.wait_for_function("document.querySelector('[data-status=capture] .sl-value').textContent === 'Частичный захват'")
         page.wait_for_timeout(1100)
         assert 'недоступен' in page.locator('#videoRecordSoundStatus').inner_text()
         page.click('#videoRecordPause')
