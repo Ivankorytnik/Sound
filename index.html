@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<meta content="#0b0d10" name="theme-color"/>
+<meta content="#f4f6f9" name="theme-color"/>
 <title>Speech Lab — распознавание речи</title>
 <link href="./favicon.ico" rel="icon" sizes="any"/>
 <link href="./favicon-32.png" rel="icon" sizes="32x32" type="image/png"/>
@@ -15,19 +15,21 @@
 <link crossorigin="" href="https://cdn.sheetjs.com" rel="preconnect"/>
 <link crossorigin="" href="https://huggingface.co" rel="preconnect"/>
 <link href="./compact.css?build=compact-20261111-01" rel="stylesheet"/>
+<link rel="stylesheet" href="./ui-a.css?build=ui-a-20261217-01"/>
 </head>
-<body>
+<body class="sl-ui-a sl-audio">
+<aside class="sl-sidebar"><a class="sl-brand" href="./"><span class="sl-logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Speech Lab</a><nav class="sl-nav" aria-label="Рабочие области"><a aria-current="page" href="./"><span class="sl-nav-icon" aria-hidden="true">◉</span>Аудио</a><a class="video-entry-link" href="./video.html"><span class="sl-nav-icon" aria-hidden="true">▣</span>Видео</a><a href="./live-translate.html"><span class="sl-nav-icon" aria-hidden="true">A↔Я</span>Живой перевод</a></nav><div class="sl-privacy"><span class="sl-dot" aria-hidden="true"></span>Локальная обработка</div></aside>
 <main class="shell">
 <header class="topbar">
 <div class="brand-block">
 <div aria-hidden="true" class="brand-mark"><img alt="" src="./favicon-192.png"/></div>
 <div>
 
-<h1>SPEECH <span>LAB</span></h1>
+<h1>Аудио</h1><p class="sl-subtitle">Запишите звук или получите текст из аудиозаписи.</p>
 
 
 </div>
-<a class="video-entry-link" href="./video.html">Видео в текст</a></div>
+</div>
 <div class="topbar-meta">
 <div class="badge">LOCAL AI</div>
 <details aria-label="Версия приложения" class="build-badge" id="buildBadge"><summary><strong id="appVersion">v2.0.0</strong></summary>
@@ -37,17 +39,18 @@
 <small id="footerBuild"></small></details>
 </div>
 </header>
+<section class="sl-statuses" aria-label="Состояние процессов" aria-live="polite"><div class="sl-status" data-status="capture" data-tone="neutral"><div>Захват</div><strong><span class="sl-dot" aria-hidden="true"></span><span class="sl-value">Не активен</span></strong><small>Устройства не подключены</small></div><div class="sl-status" data-status="record" data-tone="neutral"><div>Запись</div><strong><span class="sl-dot" aria-hidden="true"></span><span class="sl-value">Не ведётся</span></strong><small>Исходное медиа</small></div><div class="sl-status" data-status="asr" data-tone="neutral"><div>Распознавание</div><strong><span class="sl-dot" aria-hidden="true"></span><span class="sl-value">Не активно</span></strong><small>Ожидание</small></div><div class="sl-status" data-status="translate" data-tone="neutral"><div>Перевод</div><strong><span class="sl-dot" aria-hidden="true"></span><span class="sl-value">Выключен</span></strong><small>Оригинальный язык</small></div></section>
 <section class="grid">
 <div class="panel input-panel">
 <div class="panel-head">
 <span>01</span>
-<h2>ИСТОЧНИК ЗВУКА</h2>
+<h2>Источник</h2>
 </div>
 
 <div aria-label="Режим распознавания" class="mode-tabs" role="tablist">
-<button aria-selected="false" class="mode-tab" data-mode="live" id="liveModeBtn" role="tab" type="button">ЖИВОЙ РАЗГОВОР</button>
-<button aria-selected="true" class="mode-tab active" data-mode="dictaphone" id="dictaphoneModeBtn" role="tab" type="button">ДИКТОФОН</button>
-<button aria-selected="false" class="mode-tab" data-mode="file" id="fileModeBtn" role="tab" type="button">ИЗ ФАЙЛА</button>
+<button aria-selected="true" class="mode-tab active" data-mode="dictaphone" id="dictaphoneModeBtn" role="tab" type="button"><span class="sl-choice-icon" aria-hidden="true">◉</span><span>Диктофон<small>Микрофон</small></span></button>
+<button aria-selected="false" class="mode-tab" data-mode="live" id="liveModeBtn" role="tab" type="button"><span class="sl-choice-icon" aria-hidden="true">▣</span><span>Встреча / разговор<small>Звук вкладки или экрана</small></span></button>
+<button aria-selected="false" class="mode-tab" data-mode="file" id="fileModeBtn" role="tab" type="button"><span class="sl-choice-icon" aria-hidden="true">↑</span><span>Аудиофайл<small>MP3, WAV, M4A, OGG, WEBM</small></span></button>
 </div>
 <section class="mode-section hidden" id="liveMode"><div class="capture-status idle" id="captureStatus">
 <div class="capture-status-main">
@@ -63,7 +66,7 @@
 </div>
 </div><div class="capture-actions">
 <button class="primary-btn" id="startCaptureBtn" type="button">
-<span id="startCaptureBtnText">НАЙТИ И НАЧАТЬ</span>
+<span id="startCaptureBtnText">Найти и начать</span>
 <span class="arrow">●</span>
 </button>
 <button class="danger-btn hidden" id="stopCaptureBtn" type="button">
@@ -161,7 +164,7 @@
 </div>
 </div><div class="capture-actions">
 <button class="primary-btn" id="startDictaphoneBtn" type="button">
-<span>НАЧАТЬ ЗАПИСЬ</span>
+<span>Начать запись</span>
 <span class="arrow">●</span>
 </button>
 <button class="danger-btn hidden" id="stopDictaphoneBtn" type="button">
@@ -206,7 +209,7 @@
 
 
 <div class="recognition-controls"><button class="primary-btn" disabled="" id="transcribeBtn" type="button">
-<span id="transcribeBtnText">РАСПОЗНАТЬ РЕЧЬ</span>
+<span id="transcribeBtnText">Распознать речь</span>
 <span class="arrow">↗</span>
 </button><p id="actionHint" role="status"></p><div class="progress-wrap hidden" id="progressWrap">
 <div class="progress-line">
@@ -217,14 +220,21 @@
 <div class="status-note" id="statusNote"></div>
 </div></div><div class="settings">
 <label>
-<span>ЯЗЫК</span>
+<span>Язык речи</span>
 <select id="languageSelect">
 <option value="auto">Определить автоматически</option>
 <option selected="" value="russian">Русский</option>
 <option value="english">English</option>
 </select>
 </label>
-<label>
+
+
+
+</div>
+
+
+
+<details class="advanced-settings" id="advancedSettings"><summary>Дополнительные настройки <small id="advancedSummary"></small></summary><div class="advanced-body"><label>
 <span>МОДЕЛЬ</span>
 <select id="modelSelect">
 <option selected="" value="auto">Авто · лучшая модель под компьютер</option>
@@ -233,14 +243,7 @@
 <option value="onnx-community/whisper-base">Whisper Base · баланс на CPU</option>
 <option value="onnx-community/whisper-tiny">Whisper Tiny · только скорость</option>
 </select>
-</label>
-
-
-</div>
-
-
-
-<details class="advanced-settings" id="advancedSettings"><summary>Дополнительные настройки <small id="advancedSummary"></small></summary><div class="advanced-body"><label>
+</label><label>
 <span>КАЧЕСТВО ЗАПИСИ</span>
 <select id="qualitySelect">
 <option selected="" value="auto">Авто · БАЛАНС · рекомендуется</option>
@@ -302,7 +305,7 @@
 <div class="panel output-panel">
 <div class="panel-head">
 <span>02</span>
-<h2>РЕЗУЛЬТАТ</h2>
+<h2>Результат</h2>
 </div>
 <div class="result-empty" id="resultEmpty">
 <div aria-hidden="true" class="signal">
@@ -332,8 +335,8 @@
 
 </main>
 <div aria-live="polite" class="toast" id="toast" role="status"></div>
-<script defer="" src="./app.js?build=speechlab-live-20261206-01"></script>
+<script defer="" src="./app.js?build=ui-a-20261217-01"></script>
 <script defer="" src="./compact.js?build=compact-20261111-01"></script>
 <script defer src="./meeting-analysis.js?build=meeting-summary-20261124-02"></script>
-<script defer src="./meeting-ui.js?build=speechlab-live-20261206-01"></script></body>
+<script defer src="./meeting-ui.js?build=speechlab-live-20261206-01"></script><script defer src="./ui-a.js?build=ui-a-20261217-01"></script></body>
 </html>

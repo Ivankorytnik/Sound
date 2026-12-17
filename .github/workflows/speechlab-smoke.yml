@@ -21,6 +21,7 @@ jobs:
           node --check app.js
           node --check folder-save.js
           node --check compact.js
+          node --check ui-a.js
           node --check transcription-engine.js
           node --check transcription-runtime.js
           node --check transcription-worker.js
@@ -64,6 +65,7 @@ jobs:
           python smoke_test.py
           python video_smoke_test.py
           python live_translate_browser_test.py
+          python live_translate_mic_test.py
           python live_translate_resilience_test.py
           python video_recorder_test.py
           python video_e2e_test.py

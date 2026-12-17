@@ -17,7 +17,7 @@
     return !!navigator.serviceWorker.controller;
   })().catch(()=>false);
   const core = document.createElement('script');
-  core.src = './app-core.js?build=speechlab-live-20261206-03';
+  core.src = './app-core.js?build=ui-a-20261217-01';
   core.defer = true;
   core.addEventListener('load', () => {
     const folder = document.createElement('script');

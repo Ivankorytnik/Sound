@@ -1,15 +1,17 @@
 // Cache application/runtime code only. Meeting audio, transcripts, model weights,
 // arbitrary URLs and non-GET requests are never copied into this cache.
-const CACHE='speechlab-static-v4';
-const ASSETS=['index.html','app.js','app-core.js','compact.js','compact.css','folder-save.js',
+const CACHE='speechlab-static-v5';
+const ASSETS=['index.html','ui-a.css','ui-a.js','app.js','app-core.js','compact.js','compact.css','folder-save.js',
   'meeting-analysis.js','meeting-ui.js','live-transcription.mjs','live-transcription-core.mjs',
   'live-transcription-store.mjs','live-transcription-archive.mjs','live-transcription-session-worker.mjs',
   'live-transcription-worklet.js','transcription-worker.js','transcription-runtime.js','transcription-engine.js',
   'favicon.ico','favicon-32.png','favicon-192.png','apple-touch-icon.png','site.webmanifest'];
 // Match the build-qualified URLs used by index.html and the runtime loaders.
 const VERSIONS={
-  'app.js':'speechlab-live-20261206-01',
-  'app-core.js':'speechlab-live-20261206-03',
+  'app.js':'ui-a-20261217-01',
+  'ui-a.css':'ui-a-20261217-01',
+  'ui-a.js':'ui-a-20261217-01',
+  'app-core.js':'ui-a-20261217-01',
   'compact.js':'compact-20261111-01',
   'compact.css':'compact-20261111-01',
   'folder-save.js':'speechlab-live-20261206-03',

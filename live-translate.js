@@ -28,6 +28,16 @@
     segments: [], channel: null,
   };
 
+  window.SpeechLabUiSnapshot = () => {
+    const active = state.active, stopping = state.stopping, starting = state.starting;
+    const audio = state.stream?.getAudioTracks().some(t=>t.readyState==='live' && !t.muted);
+    const source = ui.input.value === 'mic' ? 'Микрофон' : 'Звук вкладки';
+    return {locked:active||starting||stopping||state.loading,
+      capture: stopping?['Завершение','amber',source]:starting?['Подключение','amber',source]:active&&audio?['Подключён','green',source]:active?['Нет сигнала','amber',source]:!ui.error.hidden?['Ошибка','red','Проверьте источник или модели']:['Не активен','neutral','Источник не подключён'],
+      record:['Не ведётся','neutral','Медиа не сохраняются'],
+      asr:active||stopping?['Обработка','green','Английская речь']:state.loading?['Подготовка','amber','Загрузка модели']:['Не активно','neutral','Английская речь'],
+      translate:stopping?['Завершение','amber','Последние фрагменты']:active?['Перевод идёт','green','EN → RU']:state.loading?['Подготовка','amber','Модели']:state.ready?['Готов к запуску','green','EN → RU']:!ui.error.hidden?['Ошибка','red','Проверьте сообщение']:['Не начат','neutral','EN → RU']};
+  };
   let pageGeneration = 0;
   function showSource() {
     const mic = ui.input.value === 'mic';

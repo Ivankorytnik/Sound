@@ -30,7 +30,7 @@ function audioExt(mime){return mime?.includes('ogg')?'ogg':mime?.includes('mp4')
 export function install(hooks){
   const panel=document.createElement('section');panel.className='live-session-panel';
   panel.innerHTML=`<label>Обработка записи <select id="liveProcessingMode">
-    <option value="parallel">Параллельная</option><option value="verify">Параллельная + итоговая перепроверка</option><option value="record">Только запись</option>
+    <option value="parallel">Распознавать во время записи</option><option value="verify">Во время записи + перепроверка</option><option value="record">Только запись</option>
     <option value="legacy">Прежний режим · после стопа</option></select></label>
     <p id="liveSessionStatus" role="status">Аудио и текст сохраняются локально.</p>
     <div class="live-session-actions"><button id="liveRecognitionPause" type="button" disabled>Пауза распознавания</button>
@@ -38,7 +38,7 @@ export function install(hooks){
     <button id="liveContinueCapture" type="button" disabled>Продолжить запись сессии</button>
     <button id="liveSaveNow" type="button" disabled>Скачать сохранённое</button></div>
     <details><summary>Восстановление сессий</summary><div id="liveRecoveryList"></div></details>`;
-  $('dictaphoneMode').parentElement.insertBefore(panel,$('dictaphoneMode'));
+  document.querySelector('.mode-tabs').after(panel);
   const stage=document.createElement('p');stage.id='liveTranscriptStage';stage.style.cssText='font-size:12px;color:var(--muted,#9eb4c2);margin:4px 0';$('transcript').before(stage);
   const style=document.createElement('style');style.textContent='.live-session-panel{padding:10px;border:1px solid var(--line,#35525f);border-radius:10px;font-size:12px;margin:8px 0}.live-session-panel select{max-width:100%}.live-session-panel p{margin:6px 0;overflow-wrap:anywhere}.live-session-actions{display:flex;flex-wrap:wrap;gap:6px}.live-session-panel button{padding:6px;border:1px solid #456;border-radius:6px;background:#102633;color:#dff;cursor:pointer}.live-session-panel button:disabled{opacity:.5}.live-session-panel details{margin-top:6px}';document.head.append(style);
   if(new URLSearchParams(location.search).get('live')==='0')$('liveProcessingMode').value='legacy';

@@ -21,6 +21,10 @@ with sync_playwright() as p:
     page.wait_for_selector("#appVersion")
     assert page.locator("#appVersion").inner_text() == "v2.0.0"
     assert page.locator("#chooseSaveFolderBtn").count() == 1
+    assert page.locator('.sl-nav a').count() == 3
+    assert page.locator('.sl-status').count() == 4
+    page.wait_for_function("document.querySelector('[data-status=capture] .sl-value').textContent === 'Не активен'")
+    assert page.locator('[data-status=record] .sl-value').inner_text() == 'Не ведётся' 
     assert page.locator("#transcribeBtn").is_disabled()
     # Dictaphone is selected by default before any user interaction.
     assert page.locator("#dictaphoneModeBtn").get_attribute("aria-selected") == "true"
@@ -46,6 +50,7 @@ with sync_playwright() as p:
     page.set_viewport_size({"width": 1280, "height": 720})
     page.click("#fileModeBtn")
     assert page.locator("#fileMode").is_visible()
+    page.wait_for_function("document.querySelector('[data-status=capture] .sl-value').textContent === 'Не требуется'")
     assert page.locator("#saveFolderSlot #chooseSaveFolderBtn").count() == 1
     assert page.locator("#chooseSaveFolderBtn").count() == 1
     page.locator("#fileInput").set_input_files({
@@ -75,6 +80,8 @@ with sync_playwright() as p:
     page.click("#startCaptureBtn")
     page.wait_for_function("document.querySelector('#captureStatusText').textContent.includes('НЕ ПЕРЕДАН')")
     assert page.locator("#captureDiagnostic").is_visible()
+    page.wait_for_function("document.querySelector('[data-status=capture] .sl-value').textContent === 'Ошибка'")
+    assert page.locator('[data-status=record] .sl-value').inner_text() == 'Не ведётся' 
     assert page.locator("#stopCaptureBtn").is_hidden()
     assert page.evaluate("window.__stopped")
     assert not errors, errors

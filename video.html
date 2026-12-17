@@ -3,40 +3,35 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#0b0d10" />
+  <meta name="theme-color" content="#f4f6f9" />
   <title>Видео в текст — Speech Lab</title>
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="stylesheet" href="./styles.css?build=video-1.1-20261110" />
   <link rel="stylesheet" href="./video.css?build=video-1.2-20261111" />
   <link rel="stylesheet" href="./live-translate.css?build=20261123" />
+<link rel="stylesheet" href="./ui-a.css?build=ui-a-20261217-01"/>
 </head>
-<body>
+<body class="sl-ui-a sl-video">
+<aside class="sl-sidebar"><a class="sl-brand" href="./"><span class="sl-logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Speech Lab</a><nav class="sl-nav" aria-label="Рабочие области"><a aria-current="page" href="./video.html"><span class="sl-nav-icon" aria-hidden="true">▣</span>Видео</a><a href="./live-translate.html"><span class="sl-nav-icon" aria-hidden="true">A↔Я</span>Живой перевод</a></nav><div class="sl-privacy"><span class="sl-dot" aria-hidden="true"></span>Локальная обработка</div></aside>
   <main class="shell video-page">
     <header class="video-topbar">
       <div class="video-title-group">
         <a class="video-back" href="./" aria-label="Вернуться в Speech Lab">← ВСЕ РЕЖИМЫ SPEECH LAB</a>
-        <div class="video-kicker">LOCAL AI · МОДУЛЬ ВИДЕО 1.2</div>
-        <h1>ВИДЕО <span>→ ТЕКСТ</span></h1>
+        
+        <h1>Видео</h1>
         <p>Загрузи видео, запиши экран со звуком или вставь прямую ссылку. Сохрани запись и распознай речь на своём компьютере.</p>
       </div>
       <div class="video-local-badge">● ЛОКАЛЬНАЯ ОБРАБОТКА</div>
     </header>
+<section class="sl-statuses" aria-label="Состояние процессов" aria-live="polite"><div class="sl-status" data-status="capture" data-tone="neutral"><div>Захват</div><strong><span class="sl-dot" aria-hidden="true"></span><span class="sl-value">Не активен</span></strong><small>Устройства не подключены</small></div><div class="sl-status" data-status="record" data-tone="neutral"><div>Запись</div><strong><span class="sl-dot" aria-hidden="true"></span><span class="sl-value">Не ведётся</span></strong><small>Исходное медиа</small></div><div class="sl-status" data-status="asr" data-tone="neutral"><div>Распознавание</div><strong><span class="sl-dot" aria-hidden="true"></span><span class="sl-value">Не активно</span></strong><small>Ожидание</small></div><div class="sl-status" data-status="translate" data-tone="neutral"><div>Перевод</div><strong><span class="sl-dot" aria-hidden="true"></span><span class="sl-value">Выключен</span></strong><small>Оригинальный язык</small></div></section>
 
-    <section class="video-live-entry" aria-label="Живой перевод совещания">
-      <div>
-        <strong>НОВОЕ · ЖИВОЙ ПЕРЕВОД АНГЛИЙСКОГО</strong>
-        <p>Смотри Контур.Толк и получай русские субтитры во время разговора. Без платного API, с обработкой на компьютере.</p>
-      </div>
-      <a href="./live-translate.html">ОТКРЫТЬ ЖИВОЙ ПЕРЕВОД ↗</a>
-    </section>
-
-    <div class="video-grid">
+<div class="video-grid">
       <section class="video-panel video-input-panel" aria-label="Загрузка видео">
-        <div class="video-panel-heading"><span>01</span><h2>ИСТОЧНИК ВИДЕО</h2></div>
+        <div class="video-panel-heading"><span>01</span><h2>Источник</h2></div>
         <div class="video-source-tabs" role="group" aria-label="Источник видео">
-          <button type="button" id="videoSourceFile" aria-pressed="true">Загрузить видео</button>
-          <button type="button" id="videoSourceRecord" aria-pressed="false">Записать видео</button>
-          <button type="button" id="videoSourceUrl" aria-pressed="false">Видео по ссылке</button>
+          <button type="button" id="videoSourceRecord" aria-pressed="false"><span class="sl-choice-icon" aria-hidden="true">▣</span><span>Запись экрана<small>Вкладка, окно или экран</small></span></button>
+          <button type="button" id="videoSourceFile" aria-pressed="true"><span class="sl-choice-icon" aria-hidden="true">↑</span><span>Видеофайл<small>MP4, MOV, MKV, WEBM, AVI, M4V</small></span></button>
+          <button type="button" id="videoSourceUrl" aria-pressed="false"><span class="sl-choice-icon" aria-hidden="true">↗</span><span>Видео по ссылке<small>Прямая доступная ссылка</small></span></button>
         </div>
         <div id="videoRecordPanel" class="video-record" hidden>
           <div class="video-record-settings">
@@ -142,7 +137,7 @@
       </section>
 
       <section class="video-panel video-output-panel" aria-label="Распознанный текст">
-        <div class="video-panel-heading"><span>02</span><h2>РЕЗУЛЬТАТ</h2></div>
+        <div class="video-panel-heading"><span>02</span><h2>Результат</h2></div>
         <div class="video-empty" id="videoEmpty">
           <div class="video-empty-symbol" aria-hidden="true">▥</div>
           <strong>Здесь появится текст из видео</strong>
@@ -171,7 +166,7 @@
     </footer>
   </main>
   <script defer src="./video-source.js?build=video-1.1-20261110"></script>
-  <script defer src="./video-recorder.js?build=video-1.2-20261111"></script>
-  <script defer src="./video.js?build=video-1.2-20261111"></script>
-</body>
+  <script defer src="./video-recorder.js?build=ui-a-20261217-01"></script>
+  <script defer src="./video.js?build=ui-a-20261217-01"></script>
+<script defer src="./ui-a.js?build=ui-a-20261217-01"></script></body>
 </html>

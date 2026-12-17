@@ -72,6 +72,9 @@ try:
         page.locator("#liveStart").click()
         page.wait_for_function("!document.querySelector('#liveStop').disabled")
         assert page.locator("#liveSource").is_disabled()
+        page.wait_for_function("document.querySelector('[data-status=capture] .sl-value').textContent === 'Подключён'")
+        assert page.locator('[data-status=capture] small').inner_text() == 'Микрофон'
+        assert page.locator('[data-status=translate] .sl-value').inner_text() == 'Перевод идёт' 
         assert page.evaluate("testMic.readyState === 'live' && !document.querySelector('#liveVideo').srcObject")
         page.wait_for_function("window.hasAudio && document.querySelector('#liveRu').textContent.includes('поставки')", timeout=15000)
         with page.expect_download() as downloaded:

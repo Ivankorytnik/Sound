@@ -1139,6 +1139,32 @@
     setCaptureStatus('idle', 'ГОТОВ К ЗАХВАТУ');
   }
 
+  // UI A: read-only presentation snapshot. No capture, storage, model or worker changes.
+  window.SpeechLabUiSnapshot = () => {
+    const fileMode = state.mode === 'file';
+    const recorder = state.captureRecorder || state.dictaphoneRecorder;
+    const starting = state.captureStarting || state.dictaphoneStarting;
+    const stopping = state.captureStopping || state.dictaphoneStopping;
+    const tracks = stream => stream?.getAudioTracks?.().filter(t => t.readyState === 'live') || [];
+    const system = tracks(state.displayStream), mic = tracks(state.micStream || state.dictaphoneStream);
+    const connected = system.length + mic.length > 0;
+    const live = state.liveSession;
+    const captureStatus = state.mode === 'live' ? els.captureStatus : els.dictaphoneStatus;
+    const failed = captureStatus?.classList.contains('error');
+    const partial = !!recorder && state.mode === 'live' && (!system.some(t=>!t.muted) || (els.micToggle.checked && !mic.length));
+    const rec = recorder?.state;
+    const info = state.mode === 'live' ? 'Звук встречи: '+(system.some(t=>!t.muted)?'подключён':'нет сигнала')+' · микрофон: '+(mic.length?'подключён':els.micToggle.checked?'не подключён':'выключен') : (mic.length?'Микрофон подключён':els.dictaphoneMicStatus.textContent);
+    const asrPaused = live && !live.complete && (live.paused || (!live.session && document.getElementById('liveProcessingMode')?.value === 'record'));
+    const record = rec === 'paused' ? ['Пауза', 'amber'] : rec === 'recording' ? ['Идёт запись', 'red'] : stopping ? ['Завершение', 'amber'] : state.recordedBlob ? ['Завершена', 'green'] : ['Не ведётся','neutral'];
+    const asr = live?.storageError ? ['Ошибка','red'] : asrPaused ? ['На паузе','amber'] : state.transcriptionBusy ? ['Обработка','green'] : live?.complete || (state.lastSegments.length && !state.transcriptionBusy) ? ['Текст готов','green'] : ['Не активно','neutral'];
+    return {
+      locked: !!(recorder || starting || stopping || state.transcriptionBusy || live?.saving),
+      capture: fileMode ? ['Не требуется','neutral','Готовый файл'] : stopping ? ['Завершение','amber',info] : starting ? ['Подключение','amber','Ожидание разрешения'] : recorder && connected ? [partial?'Частичный захват':'Подключён',partial?'amber':'green',info] : recorder ? ['Нет аудиодорожки','amber','Проверьте источник'] : failed ? ['Ошибка','red',state.mode==='live'?els.captureStatusText.textContent:els.dictaphoneStatusText.textContent] : ['Не активен','neutral','Устройства не подключены'],
+      record: [...record, fileMode?'Исходный файл':recorder ? (state.mode==='live'?els.recordTimer.textContent:els.dictaphoneTimer.textContent) : state.recordedBlob?'Аудиозапись готова':'Аудио'],
+      asr: [...asr, asrPaused ? (document.getElementById('liveProcessingMode')?.value==='record'?'Только запись':'Распознавание приостановлено') : state.transcriptionBusy ? (live ? 'Локальная обработка' : els.statusText.textContent) : 'Оригинальный язык'],
+      translate: ['Выключен','neutral','Оригинальный язык'],
+    };
+  };
   init();
   const liveReady=import('./live-transcription.mjs').then(({install})=>install({
     attach:session=>{state.liveSession=session;},

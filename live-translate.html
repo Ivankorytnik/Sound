@@ -3,32 +3,31 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#0b0d10" />
+  <meta name="theme-color" content="#f4f6f9" />
   <title>Живой перевод Толка — Speech Lab</title>
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="stylesheet" href="./styles.css?build=live-20261123" />
   <link rel="stylesheet" href="./video.css?build=live-20261123" />
   <link rel="stylesheet" href="./live-translate.css?build=20261217-mic" />
+<link rel="stylesheet" href="./ui-a.css?build=ui-a-20261217-01"/>
 </head>
-<body>
+<body class="sl-ui-a sl-translate">
+<aside class="sl-sidebar"><a class="sl-brand" href="./"><span class="sl-logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Speech Lab</a><nav class="sl-nav" aria-label="Рабочие области"><a href="./"><span class="sl-nav-icon" aria-hidden="true">◉</span>Аудио</a><a href="./video.html"><span class="sl-nav-icon" aria-hidden="true">▣</span>Видео</a><a aria-current="page" href="./live-translate.html"><span class="sl-nav-icon" aria-hidden="true">A↔Я</span>Живой перевод</a></nav><div class="sl-privacy"><span class="sl-dot" aria-hidden="true"></span>Локальная обработка</div></aside>
 <main class="shell video-page live-page">
   <header class="video-topbar">
     <div class="video-title-group">
-      <a class="video-back" href="./video.html">← ВИДЕО В ТЕКСТ</a>
-      <div class="video-kicker">SPEECH LAB · LOCAL AI · БЕСПЛАТНО</div>
-      <h1>ЖИВОЙ <span>ПЕРЕВОД</span></h1>
-      <p>Получай русские субтитры к английской речи из вкладки или с микрофона. Без подписок и платных API.</p>
+      
+      
+      <h1>Живой перевод</h1>
+      <p>Получай русские субтитры к английской речи из вкладки или с микрофона. Без записи аудио и видео.</p>
     </div>
     <div class="video-local-badge">● EN → RU · ЛОКАЛЬНО</div>
   </header>
+<section class="sl-statuses" aria-label="Состояние процессов" aria-live="polite"><div class="sl-status" data-status="capture" data-tone="neutral"><div>Захват</div><strong><span class="sl-dot" aria-hidden="true"></span><span class="sl-value">Не активен</span></strong><small>Устройства не подключены</small></div><div class="sl-status" data-status="record" data-tone="neutral"><div>Запись</div><strong><span class="sl-dot" aria-hidden="true"></span><span class="sl-value">Не ведётся</span></strong><small>Медиа не сохраняются</small></div><div class="sl-status" data-status="asr" data-tone="neutral"><div>Распознавание</div><strong><span class="sl-dot" aria-hidden="true"></span><span class="sl-value">Не активно</span></strong><small>Ожидание</small></div><div class="sl-status" data-status="translate" data-tone="neutral"><div>Перевод</div><strong><span class="sl-dot" aria-hidden="true"></span><span class="sl-value">Не начат</span></strong><small>EN → RU</small></div></section>
 
   <div class="video-grid">
     <section class="video-panel live-controls" aria-label="Управление переводом">
-      <div class="video-panel-heading"><span>01</span><h2>НАСТРОЙКА</h2></div>
-      <ol class="live-steps">
-        <li>Нажми «Подготовить модели» заранее. Первый запуск скачает AI-модели, далее используется кэш браузера.</li>
-        <li>Выбери источник звука и нажми «Начать перевод».</li>
-      </ol>
+      <div class="video-panel-heading"><span>01</span><h2>Источник</h2></div>
       <label class="live-source-label" for="liveSource">Источник звука</label>
       <select class="live-source" id="liveSource" aria-describedby="liveSourceHint">
         <option value="tab">Вкладка / видео</option>
@@ -40,6 +39,10 @@
         <button type="button" id="liveStart" disabled>2. НАЧАТЬ ПЕРЕВОД</button>
         <button type="button" id="liveStop" disabled>ОСТАНОВИТЬ</button>
       </div>
+      <ol class="live-steps">
+        <li>Нажми «Подготовить модели» заранее. Первый запуск скачает AI-модели, далее используется кэш браузера.</li>
+        <li>Выбери источник звука и нажми «Начать перевод».</li>
+      </ol>
       <label class="live-toggle" for="liveSpeechOnly">
         <input type="checkbox" id="liveSpeechOnly" checked />
         <span><strong>ТОЛЬКО РЕЧЬ</strong><small>Переводить только реплики участников. Музыка, шумы и описания звуков не попадают в субтитры, TXT и SRT.</small></span>
@@ -54,7 +57,7 @@
         <div title="Фрагменты без речи: музыка, шумы, ложные фразы распознавания"><span>ОТФИЛЬТРОВАНО</span><strong id="liveFiltered">0</strong></div>
       </div>
       <div class="live-preview" id="livePreview">
-        <div class="video-panel-heading"><span>02</span><h2>ПРЕДПРОСМОТР СОВЕЩАНИЯ</h2></div>
+        <div class="video-panel-heading"><span>02</span><h2>Предпросмотр вкладки</h2></div>
         <video id="liveVideo" autoplay muted playsinline aria-label="Беззвучный предпросмотр выбранной вкладки"></video>
         <p class="video-hint">Предпросмотр не позволяет нажимать кнопки в Толке. Для участия переключись на исходную вкладку. Звук здесь намеренно не дублируется.</p>
       </div>
@@ -65,7 +68,7 @@
     </section>
 
     <section class="video-panel live-output" aria-label="Субтитры и протокол">
-      <div class="video-panel-heading"><span>03</span><h2>ПЕРЕВОД РЕЧИ</h2></div>
+      <div class="video-panel-heading"><span>03</span><h2>Перевод речи</h2></div>
       <div class="live-caption" aria-live="polite" aria-atomic="true">
         <span>РУССКИЕ СУБТИТРЫ</span>
         <strong id="liveRu">После запуска здесь будет перевод английской речи.</strong>
@@ -86,6 +89,6 @@
   <footer class="video-footer"><span>Speech Lab · Контур.Толк EN → RU</span><span>Отдельный экспериментальный модуль · запись видео не изменена</span></footer>
 </main>
 <script src="./live-translate-core.js?build=20261123-speech"></script>
-<script defer src="./live-translate.js?build=20261217-mic"></script>
-</body>
+<script defer src="./live-translate.js?build=ui-a-20261217-01"></script>
+<script defer src="./ui-a.js?build=ui-a-20261217-01"></script></body>
 </html>

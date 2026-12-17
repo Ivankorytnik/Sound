@@ -28,6 +28,7 @@
     source: null, mode: 'file', controller: null, cachedPCM: null, cachedDuration: 0,
     audioBlob: null, audioType: null, audioUrl: null, overLimit: false, pendingReject: null,
     recording: false, session: 0, ffmpeg: null, worker: null, duration: 0, segments: [], lastProgress: 0 };
+  let uiAction = '';
   const capture = window.SpeechVideoRecorder({
     onActive(value) {
       state.recording = value;
@@ -43,6 +44,19 @@
     },
   });
 
+  window.SpeechLabUiSnapshot = () => {
+    const c = capture.snapshot?.() || {phase:"idle", video:false, sound:false, microphone:false, time:"00:00:00"};
+    const recordingMode = state.mode === 'record';
+    const recording = recordingMode && c.phase === 'recording';
+    const paused = recordingMode && c.phase === 'paused';
+    const partial = c.video && ((c.wantSound && !c.sound) || (c.wantMic && !c.microphone));
+    const captureDetail = 'Видео: '+(c.video?'да':'нет')+' · звук: '+(c.sound?'да':'нет')+' · микрофон: '+(c.microphone?'да':'нет');
+    return {locked:state.busy || state.recording,
+      capture: !recordingMode ? ['Не требуется','neutral','Готовое видео'] : c.phase==='picking'?['Подключение','amber','Выбор источника'] : c.phase==='stopping'?['Завершение','amber',captureDetail] : c.video? [partial?'Частичный захват':!c.sound&&!c.microphone?'Только видео':'Подключён',partial?'amber':'green',captureDetail] : c.error?['Ошибка','red', 'Проверьте источник'] : ['Не активен','neutral','Экран не подключён'],
+      record: recording?['Идёт запись','red',c.time]:paused?['Пауза','amber',c.time]:recordingMode&&c.phase==='stopping'?['Завершение','amber',c.time]:recordingMode&&c.hasFile?['Завершена','green',c.time]:['Не ведётся','neutral',recordingMode?'Видео':'Исходный файл'],
+      asr:state.busy&&uiAction==='transcribe'?['Обработка','green',ui.status.textContent]:state.busy?['Не активно','neutral',uiAction==='url'?'Проверка ссылки':'Подготовка медиа']:!ui.result.hidden&&ui.text.value.trim()?['Текст готов','green','Стенограмма']:['Не активно','neutral','После получения видео'],
+      translate:['Выключен','neutral','Оригинальный язык']};
+  };
   function prettyBytes(bytes) {
     return bytes >= 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(1) + ' МБ'
       : (bytes / 1024).toFixed(1) + ' КБ';
@@ -224,6 +238,7 @@
     return String(error?.message || 'Не удалось обработать видео.');
   }
   async function checkUrl() {
+    if (!state.busy) uiAction = 'url';
     if (state.busy) return;
     select(null);
     const session = ++state.session;
@@ -463,6 +478,7 @@
     if (state.recording) return;
     if (state.busy) { if (action === 'transcribe') stop(); return; }
     if (!state.source || state.overLimit) return;
+    uiAction = action;
     state.cancelled = false;
     const session = ++state.session;
     const isCurrent = () => state.session === session && !state.cancelled;
